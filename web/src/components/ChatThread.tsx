@@ -1,6 +1,8 @@
 import { useState } from "react";
+import { motion } from "motion/react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
+import { toast } from "sonner";
 import { AlertCircle, ArrowRight, Check, Copy } from "lucide-react";
 import type { ChatMessage } from "@/types/chat";
 import { GPTibiaLogo } from "@/components/GPTibiaLogo";
@@ -20,9 +22,10 @@ export function ChatThread({ messages, loading, onFollowUp }: ChatThreadProps) {
     try {
       await navigator.clipboard.writeText(msg.content);
       setCopiedId(msg.id);
+      toast.success("Resposta copiada para a área de transferência");
       setTimeout(() => setCopiedId((prev) => (prev === msg.id ? null : prev)), 1500);
     } catch {
-      // Clipboard API unavailable in restricted contexts.
+      toast.error("Não foi possível acessar a área de transferência");
     }
   }
 
@@ -31,7 +34,13 @@ export function ChatThread({ messages, loading, onFollowUp }: ChatThreadProps) {
       {messages.map((msg) => {
         if (msg.role === "user") {
           return (
-            <div key={msg.id} className="flex justify-end">
+            <motion.div
+              key={msg.id}
+              initial={{ opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.16, ease: "easeOut" }}
+              className="flex justify-end"
+            >
               <div className="max-w-[85%] rounded-2xl border border-border-strong bg-card px-4 py-3">
                 <div className="mb-1 flex flex-wrap items-center justify-end gap-2">
                   {msg.contextApplied && (
@@ -43,14 +52,17 @@ export function ChatThread({ messages, loading, onFollowUp }: ChatThreadProps) {
                 </div>
                 <p className="text-sm text-foreground whitespace-pre-wrap">{msg.content}</p>
               </div>
-            </div>
+            </motion.div>
           );
         }
 
         if (msg.role === "error") {
           return (
-            <div
+            <motion.div
               key={msg.id}
+              initial={{ opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.16, ease: "easeOut" }}
               className="flex items-start gap-3 rounded-xl border border-[rgba(229,72,77,0.32)] bg-[rgba(229,72,77,0.08)] p-4 text-sm text-foreground"
             >
               <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-danger" strokeWidth={1.5} />
@@ -58,14 +70,20 @@ export function ChatThread({ messages, loading, onFollowUp }: ChatThreadProps) {
                 <p className="font-medium text-danger">{msg.meta}</p>
                 <p className="text-xs text-muted-foreground">{msg.content}</p>
               </div>
-            </div>
+            </motion.div>
           );
         }
 
         const isCopied = copiedId === msg.id;
 
         return (
-          <article key={msg.id} className="space-y-3">
+          <motion.article
+            key={msg.id}
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.18, ease: "easeOut" }}
+            className="space-y-3"
+          >
             <div className="flex items-center justify-between gap-3">
               <div className="flex items-center gap-2.5">
                 <GPTibiaLogo markOnly compact />
@@ -113,14 +131,14 @@ export function ChatThread({ messages, loading, onFollowUp }: ChatThreadProps) {
                 </div>
               )}
             </div>
-          </article>
+          </motion.article>
         );
       })}
 
       {loading && (
         <div className="flex items-center gap-3 rounded-xl border border-border bg-surface px-4 py-3 text-xs text-muted-foreground">
           <span className="h-2 w-2 rounded-full bg-accent animate-pulse" aria-hidden="true" />
-          <span>Consultando base TibiaWiki, RAG vetorial e TibiaData API</span>
+          <span>Consultando bestiário, equipamentos e dados da partida</span>
         </div>
       )}
     </div>

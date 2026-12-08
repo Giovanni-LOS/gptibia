@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
-import type { FormEvent, KeyboardEvent } from "react";
-import { ArrowUp, FileCode2, Menu, Trash2 } from "lucide-react";
+import type { ChangeEvent, FormEvent, KeyboardEvent } from "react";
+import { toast } from "sonner";
+import { ArrowUp, Menu, Search, Trash2 } from "lucide-react";
 import type {
   CharacterContext,
   ChatMessage,
@@ -12,6 +13,7 @@ import type {
 import {
   DEFAULT_WEBHOOK_URL,
   HEALTH_URL,
+  ROTATING_PLACEHOLDERS,
   TACTICAL_PRESETS,
   VOCATION_OPTIONS,
 } from "@/data/tibiaCodex";
@@ -19,8 +21,10 @@ import { Sidebar } from "@/components/Sidebar";
 import { CodexStage } from "@/components/CodexStage";
 import { ChatThread } from "@/components/ChatThread";
 import { InspectorDialog } from "@/components/InspectorDialog";
+import { CommandPalette } from "@/components/CommandPalette";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Toaster } from "@/components/ui/sonner";
 
 const STORAGE_KEYS = {
   sessionId: "gptibia_session_id",
@@ -67,8 +71,10 @@ export function App() {
   const [health, setHealth] = useState<HealthResponse | null>(null);
   const [activePresetId, setActivePresetId] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState<string>("");
+  const [placeholderIndex, setPlaceholderIndex] = useState<number>(0);
   const [sidebarOpen, setSidebarOpen] = useState<boolean>(false);
   const [inspectorOpen, setInspectorOpen] = useState<boolean>(false);
+  const [commandOpen, setCommandOpen] = useState<boolean>(false);
   const [lastResponse, setLastResponse] = useState<WebhookResponsePayload | null>(null);
 
   const searchInputRef = useRef<HTMLInputElement | null>(null);
@@ -90,11 +96,23 @@ export function App() {
   }, []);
 
   useEffect(() => {
+    const timer = window.setInterval(() => {
+      setPlaceholderIndex((prev) => (prev + 1) % ROTATING_PLACEHOLDERS.length);
+    }, 5500);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  useEffect(() => {
     scrollAnchorRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
   }, [messages, loading]);
 
   useEffect(() => {
     function handleShortcut(event: globalThis.KeyboardEvent) {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        setCommandOpen((prev) => !prev);
+        return;
+      }
       const target = document.activeElement?.tagName;
       if (event.key === "/" && target !== "TEXTAREA" && target !== "INPUT") {
         event.preventDefault();
@@ -113,15 +131,27 @@ export function App() {
   function resetWebhookUrl() {
     localStorage.removeItem(STORAGE_KEYS.webhookUrl);
     setWebhookUrl(DEFAULT_WEBHOOK_URL);
+    toast.success("Endpoint restaurado para o padrão");
   }
 
-  function handleNewSession() {
+  function handleNewSession(notify = true) {
     const fresh = createSessionId();
     localStorage.setItem(STORAGE_KEYS.sessionId, fresh);
     setSessionId(fresh);
     setMessages([]);
     setActivePresetId(null);
     setLastResponse(null);
+    if (notify) toast("Nova conversa iniciada");
+  }
+
+  function resizeComposer(textarea: HTMLTextAreaElement) {
+    textarea.style.height = "auto";
+    textarea.style.height = `${Math.min(textarea.scrollHeight, 152)}px`;
+  }
+
+  function handleInputChange(event: ChangeEvent<HTMLTextAreaElement>) {
+    setInput(event.target.value);
+    resizeComposer(event.target);
   }
 
   async function sendMessage(
@@ -139,7 +169,7 @@ export function App() {
       Boolean(contextSummary) && character.applyToPrompt && !options?.preserveRawPrompt;
 
     const outgoingMessage = shouldAttachContext
-      ? `[Contexto do personagem: ${character.vocation || "Vocação não informada"}${
+      ? `[Contexto do jogador: ${character.vocation || "Vocação não informada"}${
           character.level.trim() ? `, Level ${character.level.trim()}` : ""
         }]\n\n${cleanText}`
       : cleanText;
@@ -154,6 +184,7 @@ export function App() {
 
     setMessages((prev) => [...prev, userMsg]);
     setInput("");
+    if (composerRef.current) composerRef.current.style.height = "auto";
     setLoading(true);
     const start = performance.now();
 
@@ -184,7 +215,7 @@ export function App() {
       const followUp =
         options?.presetId === "CT06"
           ? {
-              label: "Continuar contexto: perguntar os 3 melhores imbuements para essa arma",
+              label: "Perguntar quais são os 3 melhores imbuements para essa arma",
               prompt: "E quais os 3 melhores imbuements para colocar nela pro meu level?",
             }
           : null;
@@ -195,19 +226,20 @@ export function App() {
           id: `a-${Date.now()}`,
           role: "assistant",
           content: replyText,
-          meta: `${elapsed}s · ${sessionId}`,
+          meta: `${elapsed}s`,
           followUp,
         },
       ]);
     } catch (error) {
       const message = error instanceof Error ? error.message : "Erro desconhecido";
+      toast.error("Não foi possível obter resposta do servidor");
       setMessages((prev) => [
         ...prev,
         {
           id: `e-${Date.now()}`,
           role: "error",
-          content: `Falha ao consultar o Webhook: ${message}`,
-          meta: "Erro de comunicação",
+          content: `Não foi possível concluir a consulta: ${message}`,
+          meta: "Falha temporária na conexão",
         },
       ]);
     } finally {
@@ -254,6 +286,8 @@ export function App() {
 
   return (
     <div className="flex h-full bg-background text-foreground overflow-hidden">
+      <Toaster />
+
       <Sidebar
         open={sidebarOpen}
         onClose={() => setSidebarOpen(false)}
@@ -265,13 +299,13 @@ export function App() {
         onSelectPreset={handleSelectPreset}
         character={character}
         onCharacterChange={setCharacter}
-        sessionId={sessionId}
-        onNewSession={handleNewSession}
+        onNewSession={() => handleNewSession(true)}
         onOpenInspector={() => setInspectorOpen(true)}
+        onOpenCommandPalette={() => setCommandOpen(true)}
       />
 
       <main className="flex min-w-0 flex-1 flex-col">
-        <header className="flex h-14 shrink-0 items-center justify-between gap-3 border-b border-border bg-surface/60 px-4 sm:px-6">
+        <header className="flex h-14 shrink-0 items-center justify-between gap-3 border-b border-border bg-surface/75 px-4 sm:px-6">
           <div className="flex items-center gap-3 min-w-0">
             <Button
               type="button"
@@ -284,9 +318,9 @@ export function App() {
               <Menu className="h-4 w-4" strokeWidth={1.5} />
             </Button>
 
-            <div className="flex items-center gap-2 min-w-0">
+            <div className="flex items-center gap-2.5 min-w-0">
               <span className="truncate font-display text-sm font-semibold text-foreground">
-                Assistente Tático de Tibia
+                Companheiro de Caça & Quests
               </span>
               {activeContextTag && (
                 <Badge variant="accent" className="hidden sm:inline-flex">
@@ -297,28 +331,32 @@ export function App() {
           </div>
 
           <div className="flex items-center gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => setCommandOpen(true)}
+              title="Abrir busca rápida (Ctrl+K)"
+            >
+              <Search className="h-4 w-4 text-muted-foreground" strokeWidth={1.5} />
+              <span className="hidden sm:inline">Buscar</span>
+              <kbd className="hidden md:inline rounded border border-border bg-surface px-1.5 py-0.5 font-mono text-[10px] text-muted tabular-nums">
+                Ctrl K
+              </kbd>
+            </Button>
+
             {messages.length > 0 && (
               <Button
                 type="button"
                 variant="ghost"
                 size="sm"
-                onClick={handleNewSession}
+                onClick={() => handleNewSession(true)}
                 title="Iniciar nova conversa"
               >
                 <Trash2 className="h-4 w-4" strokeWidth={1.5} />
-                <span className="hidden sm:inline">Limpar chat</span>
+                <span className="hidden sm:inline">Nova conversa</span>
               </Button>
             )}
-
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => setInspectorOpen(true)}
-            >
-              <FileCode2 className="h-4 w-4 text-accent" strokeWidth={1.5} />
-              <span className="hidden sm:inline">Contrato JSON</span>
-            </Button>
           </div>
         </header>
 
@@ -327,7 +365,9 @@ export function App() {
             <CodexStage
               health={health}
               onSelectCard={handleSelectCodexCard}
-              onOpenInspector={() => setInspectorOpen(true)}
+              onSelectQuickStarter={(prompt, presetId) =>
+                void sendMessage(prompt, { presetId })
+              }
             />
           ) : (
             <ChatThread
@@ -339,24 +379,24 @@ export function App() {
           <div ref={scrollAnchorRef} />
         </div>
 
-        <footer className="shrink-0 border-t border-border bg-surface/80 px-4 py-3 sm:px-6">
+        <footer className="shrink-0 border-t border-border bg-surface/85 px-4 py-3 sm:px-6">
           <form onSubmit={handleSubmit} className="mx-auto max-w-[760px] space-y-2">
             <div className="flex items-end gap-2 rounded-2xl border border-border-strong bg-card p-2 focus-within:border-accent">
               <textarea
                 ref={composerRef}
                 rows={1}
                 value={input}
-                onChange={(e) => setInput(e.target.value)}
+                onChange={handleInputChange}
                 onKeyDown={handleComposerKeyDown}
-                placeholder="Pergunte sobre hunts, bestiário, itens, quests ou mundos ao vivo..."
-                className="max-h-36 min-h-[38px] flex-1 resize-none bg-transparent px-2.5 py-2 text-sm text-foreground placeholder:text-muted focus:outline-none"
+                placeholder={ROTATING_PLACEHOLDERS[placeholderIndex]}
+                className="max-h-38 min-h-[38px] flex-1 resize-none bg-transparent px-2.5 py-2 text-sm text-foreground placeholder:text-muted focus:outline-none"
               />
 
               <Button
                 type="submit"
                 size="icon"
                 disabled={loading || !input.trim()}
-                aria-label="Enviar mensagem"
+                aria-label="Enviar pergunta"
                 className="h-9 w-9 shrink-0 rounded-xl"
               >
                 <ArrowUp className="h-4 w-4" strokeWidth={1.5} />
@@ -367,13 +407,26 @@ export function App() {
               <span>Enter envia · Shift+Enter quebra linha</span>
               <span>
                 {activeContextTag
-                  ? `Perfil ativo nas perguntas: ${activeContextTag}`
-                  : "Sessão isolada com memória por ID"}
+                  ? `Considerando seu perfil: ${activeContextTag}`
+                  : "Histórico mantido nesta conversa"}
               </span>
             </div>
           </form>
         </footer>
       </main>
+
+      <CommandPalette
+        open={commandOpen}
+        onOpenChange={setCommandOpen}
+        presets={TACTICAL_PRESETS}
+        onSelectPrompt={(prompt, opts) => void sendMessage(prompt, opts)}
+        onNewSession={() => handleNewSession(true)}
+        onClearCharacter={() => {
+          setCharacter({ vocation: "", level: "", applyToPrompt: true });
+          toast("Perfil do personagem limpo");
+        }}
+        onOpenInspector={() => setInspectorOpen(true)}
+      />
 
       <InspectorDialog
         open={inspectorOpen}
@@ -384,6 +437,12 @@ export function App() {
         sessionId={sessionId}
         lastResponse={lastResponse}
         health={health}
+        onTestGuardrail={() =>
+          void sendMessage(
+            "Explique o que é uma árvore binária de busca e dê um exemplo em Python.",
+            { presetId: "CT04", preserveRawPrompt: true }
+          )
+        }
       />
     </div>
   );

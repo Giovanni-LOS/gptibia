@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Check, Copy, Database, RotateCcw, Webhook } from "lucide-react";
+import { toast } from "sonner";
+import { Check, Copy, Database, RotateCcw, ShieldAlert, Webhook } from "lucide-react";
 import type { HealthResponse, WebhookResponsePayload } from "@/types/chat";
 import { DEFAULT_WEBHOOK_URL, HEALTH_URL } from "@/data/tibiaCodex";
 import { Badge } from "@/components/ui/badge";
@@ -23,6 +24,7 @@ interface InspectorDialogProps {
   sessionId: string;
   lastResponse: WebhookResponsePayload | null;
   health: HealthResponse | null;
+  onTestGuardrail: () => void;
 }
 
 export function InspectorDialog({
@@ -34,6 +36,7 @@ export function InspectorDialog({
   sessionId,
   lastResponse,
   health,
+  onTestGuardrail,
 }: InspectorDialogProps) {
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
 
@@ -52,12 +55,7 @@ export function InspectorDialog({
       agent: "GPTibia",
       sessionId,
       question: "Os demons da Annihilator são diferentes?",
-      reply: "Resposta em Markdown com fontes RAG + PostgreSQL + TibiaData...",
-      sources: {
-        rag: "Supabase pgvector (public.documents)",
-        structured: "PostgreSQL schema tibiawiki",
-        realtime: "TibiaData API v4",
-      },
+      reply: "Resposta em Markdown com dados verificados...",
     },
     null,
     2
@@ -67,16 +65,17 @@ export function InspectorDialog({
     try {
       await navigator.clipboard.writeText(value);
       setCopiedKey(key);
+      toast.success("JSON copiado");
       setTimeout(() => setCopiedKey((prev) => (prev === key ? null : prev)), 1500);
     } catch {
-      // Clipboard API unavailable.
+      toast.error("Não foi possível copiar o conteúdo");
     }
   }
 
   const counts = health?.counts;
   const databaseStats = [
-    { label: "Documentos RAG", value: counts?.rag_documents ?? 2611 },
-    { label: "Chunks vetoriais", value: counts?.rag_chunks ?? 2626 },
+    { label: "Guias indexados", value: counts?.rag_documents ?? 2611 },
+    { label: "Trechos vetoriais", value: counts?.rag_chunks ?? 2626 },
     { label: "Criaturas", value: counts?.creatures ?? 2115 },
     { label: "Itens", value: counts?.items ?? 9627 },
     { label: "Quests", value: counts?.quests ?? 368 },
@@ -89,24 +88,71 @@ export function InspectorDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Contrato HTTP & Base de Conhecimento</DialogTitle>
+          <DialogTitle>Sobre o Oráculo & Contrato Técnico</DialogTitle>
           <DialogDescription>
-            Configuração do endpoint n8n (EA2/EA3) e telemetria verificada no Supabase
+            Painel opcional para desenvolvedores e avaliação acadêmica (endpoint HTTP e cobertura da base)
           </DialogDescription>
         </DialogHeader>
 
         <div className="overflow-y-auto px-6 py-5">
-          <Tabs defaultValue="contract">
+          <Tabs defaultValue="architecture">
             <TabsList>
-              <TabsTrigger value="contract" className="gap-1.5">
-                <Webhook className="h-4 w-4 text-accent" strokeWidth={1.5} />
-                <span>Contrato HTTP</span>
-              </TabsTrigger>
               <TabsTrigger value="architecture" className="gap-1.5">
                 <Database className="h-4 w-4 text-accent" strokeWidth={1.5} />
-                <span>Base & Arquitetura</span>
+                <span>Cobertura da Base</span>
+              </TabsTrigger>
+              <TabsTrigger value="contract" className="gap-1.5">
+                <Webhook className="h-4 w-4 text-accent" strokeWidth={1.5} />
+                <span>API & Webhook</span>
               </TabsTrigger>
             </TabsList>
+
+            <TabsContent value="architecture" className="space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-surface p-3">
+                <div className="space-y-0.5">
+                  <p className="text-xs font-medium text-foreground">Status do serviço de dados</p>
+                  <p className="font-mono text-[11px] text-muted-foreground break-all">
+                    Sessão atual: {sessionId}
+                  </p>
+                </div>
+                <Badge variant={health ? "success" : "default"}>
+                  {health ? `Online (${health.status})` : "Verificando"}
+                </Badge>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                {databaseStats.map((stat) => (
+                  <div key={stat.label} className="rounded-xl border border-border bg-surface p-3">
+                    <p className="font-mono text-lg font-semibold text-foreground tabular-nums">
+                      {stat.value.toLocaleString("pt-BR")}
+                    </p>
+                    <p className="mt-1 text-xs text-muted-foreground">{stat.label}</p>
+                  </div>
+                ))}
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-surface p-4 text-xs text-muted-foreground">
+                <div className="space-y-1">
+                  <p className="font-medium text-foreground">Validação de escopo (Guardrail)</p>
+                  <p>
+                    Dispara uma pergunta propositalmente fora do universo de Tibia para demonstrar
+                    a recusa segura do agente.
+                  </p>
+                </div>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => {
+                    onOpenChange(false);
+                    onTestGuardrail();
+                  }}
+                >
+                  <ShieldAlert className="h-4 w-4 text-accent" strokeWidth={1.5} />
+                  <span>Testar recusa fora de Tibia</span>
+                </Button>
+              </div>
+            </TabsContent>
 
             <TabsContent value="contract" className="space-y-4">
               <div className="space-y-2">
@@ -133,6 +179,9 @@ export function InspectorDialog({
                   onChange={(e) => onWebhookUrlChange(e.target.value)}
                   className="font-mono text-xs"
                 />
+                <p className="font-mono text-[11px] text-muted break-all">
+                  Healthcheck: {HEALTH_URL}
+                </p>
               </div>
 
               <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
@@ -164,7 +213,7 @@ export function InspectorDialog({
                 <div className="space-y-2">
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-medium text-muted-foreground">
-                      {lastResponse ? "Última resposta ao vivo" : "Formato esperado (HTTP 200)"}
+                      {lastResponse ? "Última resposta ao vivo" : "Formato de retorno (HTTP 200)"}
                     </span>
                     <Button
                       type="button"
@@ -185,47 +234,6 @@ export function InspectorDialog({
                     {responseExample}
                   </pre>
                 </div>
-              </div>
-            </TabsContent>
-
-            <TabsContent value="architecture" className="space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-surface p-3">
-                <div className="space-y-0.5">
-                  <p className="text-xs font-medium text-foreground">Endpoint de saúde Supabase</p>
-                  <p className="font-mono text-[11px] text-muted-foreground break-all">
-                    {HEALTH_URL}
-                  </p>
-                </div>
-                <Badge variant={health ? "success" : "default"}>
-                  {health ? `Status: ${health.status}` : "Snapshot offline"}
-                </Badge>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                {databaseStats.map((stat) => (
-                  <div
-                    key={stat.label}
-                    className="rounded-xl border border-border bg-surface p-3"
-                  >
-                    <p className="font-mono text-lg font-semibold text-foreground tabular-nums">
-                      {stat.value.toLocaleString("pt-BR")}
-                    </p>
-                    <p className="mt-1 text-xs text-muted-foreground">{stat.label}</p>
-                  </div>
-                ))}
-              </div>
-
-              <div className="rounded-xl border border-border bg-surface p-4 text-xs leading-relaxed text-muted-foreground space-y-1.5">
-                <p className="font-medium text-foreground">Camadas consultadas pelo AI Agent</p>
-                <p>
-                  1. Busca semântica RAG em <code className="font-mono text-accent">public.documents</code> (text-embedding-3-small).
-                </p>
-                <p>
-                  2. Consulta relacional read-only no schema <code className="font-mono text-accent">tibiawiki</code> via Edge Function REST.
-                </p>
-                <p>
-                  3. Dados ao vivo de mundos, personagens e eventos via <code className="font-mono text-accent">TibiaData API v4</code>.
-                </p>
               </div>
             </TabsContent>
           </Tabs>

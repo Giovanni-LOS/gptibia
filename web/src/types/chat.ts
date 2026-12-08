@@ -19,9 +19,12 @@ export type PresetIconName =
   | "radio"
   | "layers"
   | "compass"
-  | "shield";
+  | "users";
 
-export type PresetGroup = "Quests & Hunts" | "Bestiário & Itens" | "Tempo Real & Limites";
+export type PresetGroup =
+  | "Quests & Caçadas"
+  | "Monstros & Equipamentos"
+  | "Servidores ao Vivo";
 
 export interface TacticalPreset {
   id: string;

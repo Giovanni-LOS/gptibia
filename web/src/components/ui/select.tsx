@@ -13,12 +13,12 @@ export const SelectTrigger = React.forwardRef<
   <SelectPrimitive.Trigger
     ref={ref}
     className={cn(
-      "flex h-9 w-full items-center justify-between gap-2 rounded-lg border border-border bg-surface px-3 py-1 text-sm text-foreground cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent disabled:cursor-not-allowed disabled:opacity-50",
+      "flex h-9 w-full min-w-0 items-center justify-between gap-2 overflow-hidden rounded-lg border border-border bg-surface px-3 py-1 text-sm text-foreground cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent disabled:cursor-not-allowed disabled:opacity-50",
       className
     )}
     {...props}
   >
-    <span className="truncate">{children}</span>
+    <span className="min-w-0 flex-1 truncate text-left">{children}</span>
     <SelectPrimitive.Icon asChild>
       <ChevronDown className="h-4 w-4 text-muted shrink-0" strokeWidth={1.5} />
     </SelectPrimitive.Icon>

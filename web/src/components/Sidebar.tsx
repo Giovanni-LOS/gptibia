@@ -2,16 +2,16 @@ import type { RefObject } from "react";
 import {
   BookOpen,
   Compass,
-  FileCode2,
   Flame,
+  Info,
   Layers,
   Plus,
   Radio,
   Search,
-  ShieldAlert,
   Skull,
   Sword,
   UserCheck,
+  Users,
   X,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -46,15 +46,15 @@ interface SidebarProps {
   onSelectPreset: (preset: TacticalPreset) => void;
   character: CharacterContext;
   onCharacterChange: (next: CharacterContext) => void;
-  sessionId: string;
   onNewSession: () => void;
   onOpenInspector: () => void;
+  onOpenCommandPalette: () => void;
 }
 
 const PRESET_GROUPS: PresetGroup[] = [
-  "Quests & Hunts",
-  "Bestiário & Itens",
-  "Tempo Real & Limites",
+  "Quests & Caçadas",
+  "Monstros & Equipamentos",
+  "Servidores ao Vivo",
 ];
 
 function PresetIcon({ name }: { name: PresetIconName }) {
@@ -74,8 +74,8 @@ function PresetIcon({ name }: { name: PresetIconName }) {
       return <Layers {...props} />;
     case "compass":
       return <Compass {...props} />;
-    case "shield":
-      return <ShieldAlert {...props} />;
+    case "users":
+      return <Users {...props} />;
   }
 }
 
@@ -90,9 +90,9 @@ export function Sidebar({
   onSelectPreset,
   character,
   onCharacterChange,
-  sessionId,
   onNewSession,
   onOpenInspector,
+  onOpenCommandPalette,
 }: SidebarProps) {
   const normalized = searchTerm.trim().toLowerCase();
   const filteredPresets = presets.filter((item) => {
@@ -142,11 +142,11 @@ export function Sidebar({
         <Separator />
 
         <div className="px-4 py-3">
-          <div className="rounded-xl border border-border bg-card p-3">
+          <div className="overflow-hidden rounded-xl border border-border bg-card p-3">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2 text-xs font-medium text-foreground">
-                <UserCheck className="h-4 w-4 text-accent" strokeWidth={1.5} />
-                <span>Perfil do personagem</span>
+                <UserCheck className="h-4 w-4 text-accent shrink-0" strokeWidth={1.5} />
+                <span>Seu personagem</span>
               </div>
               {hasContext && (
                 <button
@@ -161,7 +161,7 @@ export function Sidebar({
               )}
             </div>
 
-            <div className="mt-2.5 grid grid-cols-[1fr_84px] gap-2">
+            <div className="mt-2.5 space-y-2">
               <Select
                 value={selectValue}
                 onValueChange={(val) =>
@@ -171,7 +171,7 @@ export function Sidebar({
                   })
                 }
               >
-                <SelectTrigger aria-label="Vocação do personagem" className="h-8 text-xs">
+                <SelectTrigger aria-label="Vocação do personagem" className="h-8 w-full text-xs">
                   <SelectValue placeholder="Vocação" />
                 </SelectTrigger>
                 <SelectContent>
@@ -183,38 +183,45 @@ export function Sidebar({
                 </SelectContent>
               </Select>
 
-              <Input
-                type="text"
-                inputMode="numeric"
-                aria-label="Level do personagem"
-                placeholder="Lv"
-                maxLength={4}
-                value={character.level}
-                onChange={(e) =>
-                  onCharacterChange({
-                    ...character,
-                    level: e.target.value.replace(/[^0-9]/g, ""),
-                  })
-                }
-                className="h-8 text-xs font-mono tabular-nums"
-              />
-            </div>
+              <div className="flex items-center gap-2">
+                <div className="relative flex w-24 shrink-0 items-center">
+                  <span className="pointer-events-none absolute left-2.5 font-mono text-[11px] text-muted">
+                    Lv
+                  </span>
+                  <Input
+                    type="text"
+                    inputMode="numeric"
+                    aria-label="Level do personagem"
+                    placeholder="200"
+                    maxLength={4}
+                    value={character.level}
+                    onChange={(e) =>
+                      onCharacterChange({
+                        ...character,
+                        level: e.target.value.replace(/[^0-9]/g, ""),
+                      })
+                    }
+                    className="h-8 w-full pl-8 pr-2 text-xs font-mono tabular-nums"
+                  />
+                </div>
 
-            <label className="mt-2.5 flex items-center justify-between gap-2 text-xs text-muted-foreground cursor-pointer select-none">
-              <span>Anexar perfil no chat livre</span>
-              <input
-                type="checkbox"
-                checked={character.applyToPrompt}
-                onChange={(e) =>
-                  onCharacterChange({ ...character, applyToPrompt: e.target.checked })
-                }
-                className="h-3.5 w-3.5 rounded accent-[#d99b38] cursor-pointer"
-              />
-            </label>
+                <label className="flex min-w-0 flex-1 items-center justify-end gap-1.5 text-[11px] text-muted-foreground cursor-pointer select-none">
+                  <span className="truncate">Usar no chat</span>
+                  <input
+                    type="checkbox"
+                    checked={character.applyToPrompt}
+                    onChange={(e) =>
+                      onCharacterChange({ ...character, applyToPrompt: e.target.checked })
+                    }
+                    className="h-3.5 w-3.5 shrink-0 rounded accent-[#d99b38] cursor-pointer"
+                  />
+                </label>
+              </div>
+            </div>
           </div>
         </div>
 
-        <div className="px-4 pb-2">
+        <div className="px-4 pb-2 space-y-2">
           <div className="relative flex items-center">
             <Search
               className="pointer-events-none absolute left-3 h-4 w-4 text-muted"
@@ -223,7 +230,7 @@ export function Sidebar({
             <Input
               ref={searchInputRef}
               type="search"
-              placeholder="Filtrar consultas"
+              placeholder="Filtrar atalhos"
               value={searchTerm}
               onChange={(e) => onSearchChange(e.target.value)}
               className="h-8 pl-9 pr-9 text-xs"
@@ -232,6 +239,17 @@ export function Sidebar({
               /
             </kbd>
           </div>
+
+          <button
+            type="button"
+            onClick={onOpenCommandPalette}
+            className="flex w-full items-center justify-between rounded-lg border border-border bg-card/70 px-2.5 py-1.5 text-[11px] text-muted-foreground hover:bg-card-raised hover:text-foreground transition-colors cursor-pointer"
+          >
+            <span>Busca rápida em tudo</span>
+            <kbd className="rounded border border-border bg-surface px-1.5 py-0.5 font-mono text-[10px] text-muted tabular-nums">
+              Ctrl K
+            </kbd>
+          </button>
         </div>
 
         <nav className="flex-1 overflow-y-auto px-3 py-2 space-y-4">
@@ -274,7 +292,7 @@ export function Sidebar({
 
           {filteredPresets.length === 0 && (
             <p className="px-2 py-4 text-xs text-muted">
-              Nenhuma consulta encontrada para "{searchTerm}".
+              Nenhum atalho encontrado para "{searchTerm}".
             </p>
           )}
         </nav>
@@ -291,26 +309,19 @@ export function Sidebar({
               className="justify-start gap-1.5"
             >
               <Plus className="h-4 w-4 text-muted-foreground" strokeWidth={1.5} />
-              <span>Nova sessão</span>
+              <span>Nova conversa</span>
             </Button>
 
             <Button
               type="button"
-              variant="outline"
+              variant="ghost"
               size="sm"
               onClick={onOpenInspector}
-              className="justify-start gap-1.5"
+              className="justify-start gap-1.5 border border-border"
             >
-              <FileCode2 className="h-4 w-4 text-accent" strokeWidth={1.5} />
-              <span>Contrato API</span>
+              <Info className="h-4 w-4 text-muted-foreground" strokeWidth={1.5} />
+              <span>Sobre & API</span>
             </Button>
-          </div>
-
-          <div className="flex items-center justify-between rounded-lg bg-card px-2.5 py-1.5 text-[11px] text-muted-foreground">
-            <span>Sessão ativa</span>
-            <span className="font-mono text-foreground tabular-nums truncate max-w-[140px]">
-              {sessionId}
-            </span>
           </div>
         </div>
       </aside>

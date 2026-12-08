@@ -72,6 +72,11 @@
   }
 }
 
+.bg-codex-grid {
+  background-image: radial-gradient(rgba(237, 233, 224, 0.055) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
 .hero-artwork {
   -webkit-mask-image:
     linear-gradient(90deg, transparent 0%, #000 18%, #000 84%, transparent 100%),
