@@ -13,4 +13,4 @@ data/.rag_knowledge.*
 
 # Local runtime secrets and configured workflow
 .runtime/
-gptibia_telegram_workflow.local.json
+*.local.json

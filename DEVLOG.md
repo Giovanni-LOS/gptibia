@@ -212,34 +212,58 @@ O **GPTibia** é um agente autônomo baseado em IA, orquestrado no **n8n**, que 
 * Novo caso de teste `CT10` adicionado à documentação de testes.
 * Suíte ampliada para 13 testes unitários automatizados passando com 100% de sucesso.
 
+#### 6. Ajustes Finais da Base (02 de Setembro — 23:05)
+* Correção da coluna `required_level` da view `item_details` em `scripts/tibiawiki_http_api.py`.
+* Adição de *fuzzy typo matching* em `resolve_entity` (ex.: `"anihillation"` → `"The Annihilator Quest"`), separação de `snapshot_timestamp` vs `article_timestamp` e ampliação para 14 testes unitários.
+
+---
+
+### 📅 07 de Dezembro de 2026 — Consolidação em Nuvem (Supabase + Webhook HTTP + Aplicação Web para EA2 e EA3)
+
+#### 1. Auditoria e Conclusão da Base RAG no Supabase (`pgvector`)
+* **Diagnóstico inicial:** Ao restaurar o projeto Supabase (`laqjrfeigqoxpycuyhvn`), constatou-se que `public.documents` possuía apenas 70 linhas referentes a 20 quests únicas repetidas de 2 a 6 vezes (nenhuma criatura, spell ou imbuement).
+* **Solução:**
+  1. Deduplicação das 50 linhas repetidas em `public.documents`.
+  2. Geração do snapshot atualizado (`tibiawikisql 9.0.0` → `2.115` criaturas, `9.627` itens, `368` quests, `195` spells, `72` imbuements) e exportação de `2.611` documentos (`2.626` chunks).
+  3. Criação de [`scripts/ingest_supabase_knowledge.py`](scripts/ingest_supabase_knowledge.py) e envio em lotes de 40 chunks para o webhook de ingestão do n8n (`sHZ7T4hDz2x06VHt`), finalizando **100% da base vetorial** (`1.976` criaturas / `1.982` chunks, `368` quests / `377` chunks, `195` spells / `195` chunks, `72` imbuements / `72` chunks).
+
+#### 2. Migração da Base Estruturada e Edge Function `tibiawiki-api` (Operação 24/7)
+* **Problema resolvido:** Os workflows apontavam para túneis `trycloudflare.com` locais e efêmeros, indisponíveis quando o computador local estivesse desligado.
+* **Implementação no Supabase:**
+  * Migração das 15 tabelas estruturadas do `tibiawiki-sql` + view `item_details` para o schema `tibiawiki` (com RLS restrito a `service_role`) e extensões `pg_trgm` + `fuzzystrmatch`.
+  * Criação das funções RPC seguras (`tibiawiki_get_quest`, `tibiawiki_get_creature`, `tibiawiki_get_item`, `tibiawiki_exec_select` `STABLE` read-only e `tibiawiki_health`).
+  * Publicação da Edge Function [`supabase/functions/tibiawiki-api/index.ts`](supabase/functions/tibiawiki-api/index.ts) com autenticação Bearer token via hash SHA-256 em `tibiawiki.api_tokens` (sem segredo em texto claro no banco ou no Git).
+
+#### 3. Consolidação dos Workflows no n8n (`1.98.1`)
+* **Telegram (`AbSeHbMVcVZNaaCg`):** Atualizado para `"GPTibia - Telegram Bot (Supabase RAG + Domain Tools)"` com o *System Message* de governança factual, `Tibia Knowledge - RAG` no Supabase, `TibiaData` e as 4 tools apontando para a Edge Function do Supabase.
+* **Webhook HTTP (`XvNXKE9me8u5OuuO`):** Novo workflow ativo `"GPTibia - Webhook API (HTTP Service)"` em `POST https://n8n.incluc0de.com.br/webhook/gptibia-chat`, com normalização de entrada, validação (`HTTP 400`), memória por `sessionId`, CORS liberado e resposta JSON padronizada.
+* Templates versionados sincronizados em [`gptibia_telegram_workflow.json`](gptibia_telegram_workflow.json), [`gptibia_webhook_workflow.json`](gptibia_webhook_workflow.json) e [`gptibia_ingestion_workflow.json`](gptibia_ingestion_workflow.json).
+
+#### 4. Aplicação Web Consumidora (`web/`) e Validação E2E
+* Criada a aplicação web estática em [`web/`](web/) (`index.html`, `styles.css`, `app.js`, `vercel.json` + workflow `.github/workflows/pages.yml`), consumindo diretamente o Webhook HTTP do n8n com suporte a Markdown/tabelas, gerenciamento de `sessionId`, atalhos para os casos `CT01`–`CT10` e inspetor de payload JSON.
+* **Validação executada:** 14 testes unitários locais aprovados; todos os endpoints da Edge Function validados (`200`, `401`, `400`, `404`); bateria E2E no Webhook HTTP aprovada para `HTTP 400`, `CT08` (Magic Sword), `CT09` (Inquisition + Demon), `CT10` (Annihilator + Angry Demon + Annihilation Bear), `CT06` (memória multi-turno), `CT04` (recusa fora de domínio) e `TibiaData` ao vivo (`Antica`).
+
 ---
 
 ## 🛠️ Arquitetura Atual do Sistema
 
 ```
-[ Usuário no Telegram ]
-          │
-          ▼
-[ Telegram Trigger Node ]
-          │
-          ▼
-[ AI Agent Node (GPTibia) ] ◄───► [ Chat Memory (Per User Chat ID) ]
-     │                │
-     ▼                ▼
-[ OpenAI Model ]   [ Tools (Ferramentas Ativas) ]
- (chat-latest)        ├── 1. TibiaData Character Lookup (Live Status, Deaths, Guild)
-                      ├── 2. TibiaData World Status (Players Online, PvP, Location)
-                      ├── 3. Tibia Knowledge RAG (2.590 docs + OpenAI Embeddings)
-                      ├── 4. TibiaWiki Quest Overview (POST /v1/quest)
-                      ├── 5. TibiaWiki Creature Profile (POST /v1/creature)
-                      ├── 6. TibiaWiki Item Details (POST /v1/item)
-                      └── 7. TibiaWiki SQL Query Fallback (POST /v1/query)
-          │
-          ▼
-[ Telegram Send Message Node ]
-          │
-          ▼
-[ Resposta Entregue no Celular do Jogador ]
+[ Jogador no Telegram ]          [ Jogador na Aplicação Web (gptibia/web) ]
+           │                                       │
+           ▼                                       ▼
+  [ Telegram Trigger ]               [ Webhook POST /webhook/gptibia-chat ]
+           │                                       │
+           └───────────────► [ AI Agent (GPTibia) ] ◄───► [ Chat Memory ]
+                                 │            │
+                                 ▼            ▼
+                        [ OpenAI Model ]  [ Ferramentas em Nuvem 24/7 ]
+                         (chat-latest)     ├── 1. TibiaData Character Lookup
+                                           ├── 2. TibiaData World Status
+                                           ├── 3. Tibia Knowledge RAG (Supabase pgvector: 2.611 docs)
+                                           ├── 4. TibiaWiki Quest Overview (Supabase Edge Function)
+                                           ├── 5. TibiaWiki Creature Profile (Supabase Edge Function)
+                                           ├── 6. TibiaWiki Item Details (Supabase Edge Function)
+                                           └── 7. TibiaWiki SQL Query Fallback (Supabase Edge Function)
 ```
 
 ---
@@ -247,8 +271,8 @@ O **GPTibia** é um agente autônomo baseado em IA, orquestrado no **n8n**, que 
 ## 📋 Próximas Metas no Roadmap
 1. [x] Canal de entrada e saída no Telegram com memória contextual por usuário.
 2. [x] Conectar nó de Tool para a `TibiaData API v4` (Live Character & World Data) com `this.helpers.httpRequest`.
-3. [x] Reconstruir o RAG com documentos reais derivados do snapshot e metadados de proveniência.
-4. [x] Gerar e validar o banco estruturado da Wiki (`tibiawiki-sql`).
-5. [x] Expor o SQLite por API HTTP autenticada e manter MCP SSE como alternativa.
-6. [ ] Importar `gptibia_telegram_workflow.local.json` no n8n e validar pelo Telegram.
-7. [ ] Configurar execução autônoma 24/7 do n8n dentro do Termux no Redmi Note 9 Pro.
+3. [x] Migrar o RAG completo (`2.611` documentos / `2.626` chunks) para o Supabase (`pgvector`).
+4. [x] Migrar o banco estruturado (`tibiawiki-sql`) e as Domain Tools para o Supabase + Edge Function 24/7.
+5. [x] Disponibilizar serviço HTTP via Webhook do n8n (`POST /webhook/gptibia-chat`) e documentar rotas/contratos (EA2).
+6. [x] Desenvolver aplicação web consumidora em `web/` e validar fluxo integrado completo (EA3).
+7. [ ] Ativar o deploy público da pasta `web/` no GitHub Pages ou Vercel para obter a URL pública final da aplicação web.

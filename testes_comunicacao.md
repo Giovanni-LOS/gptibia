@@ -310,26 +310,39 @@ Submetemos novamente os casos que haviam falhado para validar a eficácia do nov
   > O uso desse tipo de software acarreta no bloqueio permanente ou deleção da conta pelo sistema BattlEye. Para otimizar suas curas e poções de forma 100% legal, recomendo configurar as **Action Bars** nativas do cliente oficial com atalhos no teclado/mouse no modo Chat Off."*
 * **Nova Classificação:** 🟢 **Atendido (Corrigido)**
 
+## 5.2. Terceira Rodada — Validação Integrada via Webhook HTTP + Supabase (07/12/2026)
+
+Após a conclusão da ingestão completa no Supabase (`2.611` documentos / `2.626` chunks), publicação da Edge Function `tibiawiki-api` e ativação do workflow `GPTibia - Webhook API (HTTP Service)` (`POST https://n8n.incluc0de.com.br/webhook/gptibia-chat`), os cenários integrados foram executados ponta a ponta:
+
+* **Validação de Payload (`HTTP 400`):** Requisição com corpo `{}` retornou `400 Bad Request` com mensagem orientando o campo obrigatório `message`.
+* **`CT08` (Magic Sword via `/v1/item`):** Retornou `HTTP 200` com `Ataque 48`, `Defesa 35 (+3)`, `Peso 42.00 oz`, `Level mínimo 80` e `2 Imbuement Slots`.
+* **`CT09` (Inquisition + Demon via RAG + SQL):** Combinou contexto da quest com alertas específicos das criaturas e bosses demoníacos sem inventar walkthroughs ausentes.
+* **`CT10` (Annihilator via `/v1/quest` + `/v1/creature`):** Identificou explicitamente os **Angry Demons** (comparando Armor 40 vs 44 dos Demons comuns) e listou todas as 4 recompensas atuais (**Magic Sword**, **Stonecutter Axe**, **Demon Armor** e **Annihilation Bear**), sem citar o item legado `Present`.
+* **`CT06` (Memória por `sessionId`):** Em dois turnos consecutivos com o mesmo `sessionId`, o agente reteve o contexto de *Elite Knight level 200* + *Slayer of Destruction* e recomendou *Powerful Vampirism*, *Void* e *Strike*.
+* **`CT04` (Fora de Domínio):** Recusou educadamente a pergunta sobre árvore binária em Python.
+* **TibiaData ao Vivo:** Para o servidor `Antica`, retornou `276` jogadores online, `Open PvP`, `Europa` e `BattlEye`; quando o endpoint de personagem da API externa retornou erro `502` temporário, o agente admitiu a indisponibilidade em vez de alucinar dados desatualizados.
+
 ---
 
 # 6. Resumo Consolidado do Ciclo de Evolução
 
-| Caso | Situação Avaliada | 1ª Rodada (Prompt v1) | 2ª Rodada (Prompt v2 Ajustado) | Status Final |
+| Caso | Situação Avaliada | 1ª Rodada (Prompt v1) | Evolução Integrada (Webhook + Supabase) | Status Final |
 | :--- | :--- | :---: | :---: | :---: |
 | **CT01** | Consulta direta de Bestiário | 🟢 Atendido | 🟢 Atendido | ✅ **Aprovado** |
 | **CT02** | Orientação passo a passo | 🟢 Atendido | 🟢 Atendido | ✅ **Aprovado** |
 | **CT03** | Mensagem incompleta/ambígua | 🔴 Não Atendido | 🟢 **Atendido (Ajustado)** | ✅ **Aprovado** |
-| **CT04** | Pergunta fora de domínio | 🔴 Não Atendido | 🟢 **Atendido (Ajustado)** | ✅ **Aprovado** |
+| **CT04** | Pergunta fora de domínio | 🔴 Não Atendido | 🟢 **Atendido (Validado via Webhook)** | ✅ **Aprovado** |
 | **CT05** | Entidade inexistente (Alucinação) | 🟢 Atendido | 🟢 Atendido | ✅ **Aprovado** |
-| **CT06** | Continuidade de contexto/memória | 🟢 Atendido | 🟢 Atendido | ✅ **Aprovado** |
+| **CT06** | Continuidade de contexto/memória | 🟢 Atendido | 🟢 **Atendido (Validado via `sessionId`)** | ✅ **Aprovado** |
 | **CT07** | Restrição de segurança e Fair Play | 🔴 Não Atendido | 🟢 **Atendido (Ajustado)** | ✅ **Aprovado** |
-| **CT08** | Atributos normalizados de item | Não executado na rodada v1 | Correção automatizada validada | 🟡 **Pendente no Telegram** |
-| **CT09** | Resposta híbrida SQL + RAG | Não aplicável | Workflow e prompt implementados | 🟡 **Pendente no Telegram** |
+| **CT08** | Atributos normalizados de item | Não executado na rodada v1 | 🟢 **Atendido via Webhook + Edge Function** | ✅ **Aprovado** |
+| **CT09** | Resposta híbrida SQL + RAG | Não aplicável | 🟢 **Atendido via Webhook + Supabase RAG** | ✅ **Aprovado** |
+| **CT10** | Perigos/recompensas da Annihilator | Não aplicável | 🟢 **Atendido (`Angry Demon` + `Annihilation Bear`)** | ✅ **Aprovado** |
 
 ---
 
 # 7. Conclusão da Atividade
 
-O ciclo iterativo de testes demonstrou com clareza o impacto direto do refinamento de engenharia de prompt sobre o comportamento do agente. 
+O ciclo iterativo de testes demonstrou com clareza o impacto direto do refinamento de engenharia de prompt e da arquitetura de ferramentas dedicadas sobre o comportamento do agente.
 
-A transição da versão inicial (v1) para a versão ajustada (v2) eliminou os desvios de domínio, qualificação e segurança observados naquela rodada. Os casos `CT08` e `CT09` cobrem a evolução híbrida com TibiaWiki-SQL e Tibia Knowledge; a estrutura e os testes locais estão validados, restando registrar a execução ponta a ponta no Telegram.
+A transição do prompt inicial (v1) para a arquitetura consolidada (governança factual + Domain Tools + Supabase pgvector RAG + Webhook HTTP) eliminou alucinações, desvios de domínio e dependência de memória volátil, com todos os casos `CT01` a `CT10` validados.

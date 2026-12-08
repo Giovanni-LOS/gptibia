@@ -1,0 +1,213 @@
+{
+  "name": "GPTibia - Supabase Knowledge Ingestion",
+  "nodes": [
+    {
+      "id": "gptibia-ingest-webhook",
+      "name": "Receive Knowledge Batch",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -500,
+        0
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "gptibia-knowledge-ingest-7d8f4a21",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "webhookId": "e3d8a018-2e9d-4fcc-910d-14eb27053bb1"
+    },
+    {
+      "id": "gptibia-normalize-chunks",
+      "name": "Normalize Knowledge Chunks",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -260,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const body = $json.body ?? $json;\nconst chunks = Array.isArray(body.chunks) ? body.chunks : (body.chunk ? [body.chunk] : []);\nif (!chunks.length) throw new Error('Payload must contain chunk or chunks[]');\nreturn chunks.map((chunk) => ({ json: { text: String(chunk.text || ''), metadata: chunk.metadata || {} } }));"
+      }
+    },
+    {
+      "id": "gptibia-supabase-insert",
+      "name": "Supabase Knowledge Insert",
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreSupabase",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "mode": "insert",
+        "tableName": {
+          "__rl": true,
+          "value": "documents",
+          "mode": "list",
+          "cachedResultName": "documents"
+        },
+        "options": {
+          "queryName": "match_documents"
+        }
+      },
+      "credentials": {
+        "supabaseApi": {
+          "id": "SV8bHLG0BqXVBpRt",
+          "name": "Supabase GPTibia"
+        }
+      }
+    },
+    {
+      "id": "gptibia-openai-embeddings",
+      "name": "OpenAI Embeddings",
+      "type": "@n8n/n8n-nodes-langchain.embeddingsOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        220
+      ],
+      "parameters": {
+        "model": "=text-embedding-3-small",
+        "options": {}
+      },
+      "credentials": {
+        "openAiApi": {
+          "id": "SslJXdyLOB9kxXU5",
+          "name": "OpenAi account 28"
+        }
+      }
+    },
+    {
+      "id": "gptibia-default-loader",
+      "name": "Default Data Loader",
+      "type": "@n8n/n8n-nodes-langchain.documentDefaultDataLoader",
+      "typeVersion": 1.1,
+      "position": [
+        220,
+        220
+      ],
+      "parameters": {
+        "dataType": "json",
+        "jsonMode": "expressionData",
+        "jsonData": "={{ $json.text }}",
+        "textSplittingMode": "custom",
+        "options": {
+          "metadata": {
+            "metadataValues": [
+              {
+                "name": "source",
+                "value": "={{ $json.metadata.source }}"
+              },
+              {
+                "name": "entity_type",
+                "value": "={{ $json.metadata.entity_type }}"
+              },
+              {
+                "name": "article_id",
+                "value": "={{ $json.metadata.article_id }}"
+              },
+              {
+                "name": "title",
+                "value": "={{ $json.metadata.title }}"
+              },
+              {
+                "name": "snapshot_timestamp",
+                "value": "={{ $json.metadata.snapshot_timestamp }}"
+              },
+              {
+                "name": "document_id",
+                "value": "={{ $json.metadata.document_id }}"
+              },
+              {
+                "name": "chunk",
+                "value": "={{ $json.metadata.chunk }}"
+              },
+              {
+                "name": "chunk_count",
+                "value": "={{ $json.metadata.chunk_count }}"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "gptibia-text-splitter",
+      "name": "No-op Text Splitter",
+      "type": "@n8n/n8n-nodes-langchain.textSplitterRecursiveCharacterTextSplitter",
+      "typeVersion": 1,
+      "position": [
+        220,
+        400
+      ],
+      "parameters": {
+        "chunkSize": 5000,
+        "chunkOverlap": 0,
+        "options": {}
+      }
+    }
+  ],
+  "connections": {
+    "Receive Knowledge Batch": {
+      "main": [
+        [
+          {
+            "node": "Normalize Knowledge Chunks",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Knowledge Chunks": {
+      "main": [
+        [
+          {
+            "node": "Supabase Knowledge Insert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Embeddings": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Supabase Knowledge Insert",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Default Data Loader": {
+      "ai_document": [
+        [
+          {
+            "node": "Supabase Knowledge Insert",
+            "type": "ai_document",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "No-op Text Splitter": {
+      "ai_textSplitter": [
+        [
+          {
+            "node": "Default Data Loader",
+            "type": "ai_textSplitter",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  }
+}
