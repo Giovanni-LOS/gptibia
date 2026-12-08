@@ -79,9 +79,9 @@ export function InspectorDialog({
     { label: "Criaturas", value: counts?.creatures ?? 2115 },
     { label: "Itens", value: counts?.items ?? 9627 },
     { label: "Quests", value: counts?.quests ?? 368 },
-    { label: "Magias", value: counts?.spells ?? 180 },
-    { label: "NPCs", value: counts?.npcs ?? 126 },
-    { label: "Imbuements", value: counts?.imbuements ?? 36 },
+    { label: "Magias", value: counts?.spells ?? 195 },
+    { label: "NPCs", value: counts?.npcs ?? 1231 },
+    { label: "Imbuements", value: counts?.imbuements ?? 72 },
   ];
 
   return (

@@ -58,7 +58,7 @@
       "id": "normalize-webhook-gptibia",
       "name": "Normalizar Webhook",
       "parameters": {
-        "jsCode": "const body = ($json.body && typeof $json.body === 'object' && !Array.isArray($json.body)) ? $json.body : $json;\nconst rawMsg = body.message ?? body.question ?? body.prompt ?? body.query ?? body.text ?? '';\nconst message = String(rawMsg || '').trim();\nconst rawSession = body.sessionId ?? body.session_id ?? body.chatId ?? 'web-default';\nconst sessionId = String(rawSession || 'web-default').trim().slice(0, 120) || 'web-default';\nreturn [{\n  json: {\n    channel: 'webhook',\n    ok: message.length > 0,\n    message,\n    sessionId,\n    chatId: '',\n    receivedAt: new Date().toISOString()\n  }\n}];"
+        "jsCode": "const hasBodyField = Object.prototype.hasOwnProperty.call($json || {}, 'body');\nconst body = hasBodyField\n  ? (($json.body && typeof $json.body === 'object' && !Array.isArray($json.body)) ? $json.body : {})\n  : ($json && typeof $json === 'object' && !Array.isArray($json) ? $json : {});\nconst rawMsg = body.message ?? body.question ?? body.prompt ?? body.query ?? body.text;\nconst message = typeof rawMsg === 'string' ? rawMsg.trim() : '';\nconst rawSession = body.sessionId ?? body.session_id ?? body.chatId;\nconst sessionStr = (typeof rawSession === 'string' || typeof rawSession === 'number') ? String(rawSession).trim() : '';\nconst sessionId = sessionStr.slice(0, 120) || 'web-default';\nconst ok = message.length > 0 && message.length <= 4000;\nreturn [{\n  json: {\n    channel: 'webhook',\n    ok,\n    message: ok ? message : '',\n    sessionId,\n    chatId: '',\n    receivedAt: new Date().toISOString()\n  }\n}];"
       },
       "position": [
         -300,

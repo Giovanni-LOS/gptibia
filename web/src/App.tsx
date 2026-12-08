@@ -80,6 +80,7 @@ export function App() {
   const searchInputRef = useRef<HTMLInputElement | null>(null);
   const composerRef = useRef<HTMLTextAreaElement | null>(null);
   const scrollAnchorRef = useRef<HTMLDivElement | null>(null);
+  const abortControllerRef = useRef<AbortController | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -135,10 +136,13 @@ export function App() {
   }
 
   function handleNewSession(notify = true) {
+    abortControllerRef.current?.abort();
+    abortControllerRef.current = null;
     const fresh = createSessionId();
     localStorage.setItem(STORAGE_KEYS.sessionId, fresh);
     setSessionId(fresh);
     setMessages([]);
+    setLoading(false);
     setActivePresetId(null);
     setLastResponse(null);
     if (notify) toast("Nova conversa iniciada");
@@ -188,11 +192,21 @@ export function App() {
     setLoading(true);
     const start = performance.now();
 
+    const controller = new AbortController();
+    abortControllerRef.current?.abort();
+    abortControllerRef.current = controller;
+    let timedOut = false;
+    const timeoutId = window.setTimeout(() => {
+      timedOut = true;
+      controller.abort();
+    }, 45000);
+
     try {
       const response = await fetch(targetUrl, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ message: outgoingMessage, sessionId }),
+        signal: controller.signal,
       });
 
       const bodyText = await response.text();
@@ -231,6 +245,21 @@ export function App() {
         },
       ]);
     } catch (error) {
+      if (error instanceof DOMException && error.name === "AbortError") {
+        if (timedOut) {
+          toast.error("A consulta demorou mais que o esperado (timeout)");
+          setMessages((prev) => [
+            ...prev,
+            {
+              id: `e-${Date.now()}`,
+              role: "error",
+              content: "Tempo limite excedido (45s) ao aguardar resposta do servidor.",
+              meta: "Timeout de requisição",
+            },
+          ]);
+        }
+        return;
+      }
       const message = error instanceof Error ? error.message : "Erro desconhecido";
       toast.error("Não foi possível obter resposta do servidor");
       setMessages((prev) => [
@@ -243,8 +272,12 @@ export function App() {
         },
       ]);
     } finally {
-      setLoading(false);
-      composerRef.current?.focus();
+      window.clearTimeout(timeoutId);
+      if (abortControllerRef.current === controller) {
+        abortControllerRef.current = null;
+        setLoading(false);
+        composerRef.current?.focus();
+      }
     }
   }
 

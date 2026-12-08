@@ -97,6 +97,17 @@ class IngestAndWorkflowsTest(unittest.TestCase):
         self.assertIn("__TIBIAWIKI_API_TOKEN__", raw_text)
         self.assertNotIn("Bearer 19f19", raw_text)
 
+        # HTTP SQL fallback must target PostgreSQL schema rather than SQLite
+        sql_desc = nodes["TibiaWiki - HTTP SQL"]["parameters"]["description"]
+        self.assertIn("PostgreSQL", sql_desc)
+        self.assertIn("tibiawiki", sql_desc)
+        self.assertNotIn("base SQLite", sql_desc)
+
+        # Webhook normalizer must enforce string messages and size caps
+        webhook_norm_code = nodes["Normalizar Webhook"]["parameters"]["jsCode"]
+        self.assertIn("typeof rawMsg === 'string'", webhook_norm_code)
+        self.assertIn("4000", webhook_norm_code)
+
     def test_configure_script_injects_urls_and_token_into_unified_template(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             tmp_dir = Path(tmp)
