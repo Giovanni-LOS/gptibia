@@ -39,8 +39,8 @@ Localização direta dos entregáveis da disciplina e dos serviços ativos para 
 | Etapa / Artefato | Onde inspecionar | Descrição |
 | :--- | :--- | :--- |
 | **EA1 · Especificação e Casos de Teste** | [`docs/specs/comportamento_agente.md`](docs/specs/comportamento_agente.md) · [`docs/specs/testes_comunicacao.md`](docs/specs/testes_comunicacao.md) | Persona, regras anti-alucinação, *System Message* e matriz `CT01`–`CT11`. |
-| **EA2 · RAG + Contrato Webhook HTTP** | [`docs/API_WEBHOOK.md`](docs/API_WEBHOOK.md) · [`workflows/gptibia_ingestion_workflow.json`](workflows/gptibia_ingestion_workflow.json) | Contrato `POST`, validação `HTTP 400`, memória `sessionId` e ingestão vetorial. |
-| **EA3 · Sistema Completo em Produção** | [`workflows/gptibia_unified_workflow.json`](workflows/gptibia_unified_workflow.json) · [`web/`](web/) · [`supabase/functions/tibiawiki-api`](supabase/functions/tibiawiki-api/index.ts) | Workflow unificado (Telegram + Web), frontend React/TS e API estruturada 24/7. |
+| **EA2 · RAG + Contrato Webhook HTTP** | [`docs/API_WEBHOOK.md`](docs/API_WEBHOOK.md) · [`ENTREGA_EA2_GPTIBIA.txt`](docs/deliverables/ENTREGA_EA2_GPTIBIA.txt) | Contrato `POST`, validação `HTTP 400`, ingestão vetorial e documento `.txt` de entrega. |
+| **EA3 · Sistema Completo em Produção** | [`workflows/gptibia_unified_workflow.json`](workflows/gptibia_unified_workflow.json) · [`web/`](web/) · [`ENTREGA_EA3_GPTIBIA.txt`](docs/deliverables/ENTREGA_EA3_GPTIBIA.txt) | Workflow unificado (Telegram + Web), frontend React/TS, Edge Function 24/7 e entrega `.txt`. |
 | **Webhook do Agente (Ativo)** | `POST https://n8n.incluc0de.com.br/webhook/gptibia-chat` | Endpoint público consumido pela aplicação web ([workflow n8n](https://n8n.incluc0de.com.br/workflow/AbSeHbMVcVZNaaCg)). |
 | **Telemetria da Base (Ao Vivo)** | [`tibiawiki-api/health`](https://laqjrfeigqoxpycuyhvn.supabase.co/functions/v1/tibiawiki-api/health) | Contagens verificadas de documentos RAG, criaturas, itens e quests no Supabase. |
 
@@ -96,7 +96,7 @@ curl -X POST https://n8n.incluc0de.com.br/webhook/gptibia-chat \
 | [`workflows/`](workflows/) | Templates n8n versionados sem segredos (`unified`, `ingestion` e pasta [`legacy/`](workflows/legacy/)). |
 | [`web/`](web/) | Aplicação frontend em React + TypeScript + Tailwind CSS v4 + shadcn/ui. |
 | [`supabase/`](supabase/) | Código-fonte da Edge Function [`tibiawiki-api`](supabase/functions/tibiawiki-api/index.ts). |
-| [`docs/`](docs/) | Documentação técnica ([`API_WEBHOOK.md`](docs/API_WEBHOOK.md), [`ARQUITETURA_DADOS.md`](docs/ARQUITETURA_DADOS.md)), [`specs/`](docs/specs/) e [`archive/`](docs/archive/). |
+| [`docs/`](docs/) | Documentação técnica ([`API_WEBHOOK.md`](docs/API_WEBHOOK.md), [`ARQUITETURA_DADOS.md`](docs/ARQUITETURA_DADOS.md)), [`specs/`](docs/specs/), [`deliverables/`](docs/deliverables/) e [`archive/`](docs/archive/). |
 | [`scripts/`](scripts/) | Scripts Python/Bash para snapshot local, exportação RAG, ingestão e automação n8n. |
 | [`tests/`](tests/) | Suíte de testes unitários automatizados em Python (`unittest`). |
 | [`infra/`](infra/) | Docker Compose e servidor MCP legado preservados para execução local alternativa. |
@@ -113,6 +113,9 @@ gptibia/
 │   ├── API_WEBHOOK.md
 │   ├── ARQUITETURA_DADOS.md
 │   ├── archive/base_conhecimento_gptibia.json
+│   ├── deliverables/
+│   │   ├── ENTREGA_EA2_GPTIBIA.txt
+│   │   └── ENTREGA_EA3_GPTIBIA.txt
 │   └── specs/
 │       ├── comportamento_agente.md
 │       └── testes_comunicacao.md

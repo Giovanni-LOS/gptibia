@@ -1,0 +1,183 @@
+================================================================================
+DAIA - DESENVOLVIMENTO DE AGENTES DE INTELIGENCIA ARTIFICIAL (IFB)
+EA3 - PROJETO FINAL COMPLETO
+================================================================================
+
+1. IDENTIFICACAO DO PROJETO
+--------------------------------------------------------------------------------
+Projeto:            GPTibia - Agente Inteligente de Suporte e Estrategia para Tibia
+Disciplina:         Desenvolvimento de Agentes de Inteligencia Artificial (DAIA)
+Instituicao:        Instituto Federal de Brasilia (IFB)
+Autor / GitHub:     Giovanni-LOS
+Repositorio GitHub: https://github.com/Giovanni-LOS/gptibia
+
+Objetivo da EA3:
+Consolidar o comportamento e guardrails (EA1), a base de conhecimento RAG e a
+comunicacao via Webhook HTTP (EA2) em uma solucao completa e integrada com
+aplicacoes consumidoras (Aplicacao Web + Bot Telegram), backend em nuvem 24/7
+e validacao ponta a ponta dos casos de uso e melhorias decorrentes dos testes.
+
+
+2. LINKS DIRETOS PARA A SOLUCAO EXECUTAVEL E APLICACOES CONSUMIDORAS
+--------------------------------------------------------------------------------
+2.1. Aplicacao Web Consumidora (Frontend React + TypeScript + Tailwind + shadcn/ui)
+* URL publica (GitHub Pages - ativar em Settings -> Pages -> Source: GitHub Actions):
+  [PREENCHER_OU_CONFIRMAR_URL_PUBLICA - ex: https://giovanni-los.github.io/gptibia/]
+* Codigo-fonte da aplicacao web no GitHub:
+  https://github.com/Giovanni-LOS/gptibia/tree/main/web
+* Pipeline CI/CD de publicacao automatica no GitHub Pages:
+  https://github.com/Giovanni-LOS/gptibia/blob/main/.github/workflows/pages.yml
+* Configuracao alternativa Vercel (Root Directory = web):
+  https://github.com/Giovanni-LOS/gptibia/blob/main/web/vercel.json
+* Funcionalidades principais da aplicacao web:
+  Consome em tempo real POST https://n8n.incluc0de.com.br/webhook/gptibia-chat,
+  mantem memoria conversacional isolada por sessionId no navegador, oferece
+  seletor de Vocacao/Level do personagem, atalhos por categoria (Quests,
+  Bestiario, Armas & Imbuements e Mundos ao Vivo), busca rapida (Ctrl+K),
+  renderizacao Markdown com tabelas e janela "Sobre & API" para inspecao ao
+  vivo do contrato JSON HTTP e da telemetria /health do Supabase.
+
+2.2. Canal Consumidor Telegram Bot (Integrado ao mesmo workflow no n8n)
+* Bot no Telegram: [CONFIRMAR_HANDLE_DO_BOT - ex: @GPTibia_bot]
+* Compartilha exatamente o mesmo AI Agent, System Message e base de ferramentas
+  do canal Web, com memoria isolada por chat (sessionId = tg-<chatId>) e
+  protecao de tamanho para o limite de envio do Telegram.
+
+2.3. Endpoint HTTP de Producao do Agente (Webhook n8n)
+* URL executavel: POST https://n8n.incluc0de.com.br/webhook/gptibia-chat
+* Teste rapido via curl:
+  curl -X POST https://n8n.incluc0de.com.br/webhook/gptibia-chat \
+    -H "Content-Type: application/json" \
+    -d '{"message":"Os demons da Annihilator sao diferentes e quais sao as recompensas da quest?","sessionId":"avaliacao-ea3"}'
+
+2.4. Health Check da Base Estruturada e RAG em Nuvem (Supabase)
+* URL executavel: GET https://laqjrfeigqoxpycuyhvn.supabase.co/functions/v1/tibiawiki-api/health
+
+
+3. WORKFLOWS EXECUTAVEIS DO N8N (https://n8n.incluc0de.com.br)
+--------------------------------------------------------------------------------
+- Workflow Principal Unificado (Ativo em producao - 22 nos):
+  Nome:       GPTibia - Agente Unificado (Telegram + Webhook + Supabase RAG)
+  Link n8n:   https://n8n.incluc0de.com.br/workflow/AbSeHbMVcVZNaaCg
+  Endpoint:   https://n8n.incluc0de.com.br/webhook/gptibia-chat
+  JSON Git:   https://github.com/Giovanni-LOS/gptibia/blob/main/workflows/gptibia_unified_workflow.json
+  Arquitetura interna do fluxo:
+  [Telegram Trigger] -----> [Normalizar Telegram] --\
+                                                     +-> [Contexto Unificado] -> [Validar Entrada]
+  [Webhook HTTP POST] ----> [Normalizar Webhook] ---/         | (ok=false -> Responder Erro 400)
+                                                              v (ok=true)
+                                                     [AI Agent (GPTibia)] <-> [Chat Memory + 7 Tools]
+                                                              |
+                                                       [Rotear Canal]
+                                                      /              \
+                                            (telegram)                (webhook)
+                                                v                         v
+                                    [Telegram - Send Message]   [Formatar HTTP -> Responder 200]
+
+- Workflow de Ingestao RAG no Supabase (Sob demanda / desativado apos carga):
+  Link n8n:   https://n8n.incluc0de.com.br/workflow/sHZ7T4hDz2x06VHt
+  Endpoint:   https://n8n.incluc0de.com.br/webhook/gptibia-knowledge-ingest-7d8f4a21
+  JSON Git:   https://github.com/Giovanni-LOS/gptibia/blob/main/workflows/gptibia_ingestion_workflow.json
+
+- Variantes legadas preservadas apenas para historico (pasta workflows/legacy/):
+  https://github.com/Giovanni-LOS/gptibia/tree/main/workflows/legacy
+
+
+4. INTEGRACAO DAS FONTES DE DADOS (RAG + SQL + TEMPO REAL)
+--------------------------------------------------------------------------------
+1. Busca Semantica (RAG - Supabase pgvector):
+   * Tabela public.documents (match_documents) com 2.611 documentos (2.626 chunks)
+     gerados com OpenAI text-embedding-3-small (criaturas, quests, spells, imbuements).
+2. Base Estruturada (PostgreSQL + Supabase Edge Function tibiawiki-api):
+   * 15 tabelas do TibiaWiki-SQL + view item_details no schema tibiawiki (2.115
+     criaturas, 9.627 itens, 368 quests, 195 spells, 1.231 NPCs, 72 imbuements).
+   * 4 Tools conectadas ao agente: get_quest_overview, get_creature_profile,
+     get_item_details e fallback read-only tibiawiki_sql_query (POST /v1/query).
+   * Autenticacao por Bearer Token validado via hash SHA-256 em tabela protegida.
+3. Dados Dinamicos em Tempo Real (TibiaData API v4):
+   * 2 Code Tools (tibia_character_lookup e tibia_world_status) usando
+     this.helpers.httpRequest com tratamento defensivo de falhas externas.
+
+
+5. MAPA COMPLETO DE ARQUIVOS E DOCUMENTOS NO GITHUB (ONDE FICA CADA RECURSO)
+--------------------------------------------------------------------------------
+Repositorio raiz: https://github.com/Giovanni-LOS/gptibia
+
+* README principal (visao geral, mapa para avaliacao e deploy):
+  https://github.com/Giovanni-LOS/gptibia/blob/main/README.md
+* Diario tecnico completo do projeto (DevLog cronologico):
+  https://github.com/Giovanni-LOS/gptibia/blob/main/DEVLOG.md
+
+* Pasta /web/ (Codigo-fonte da Aplicacao Web React + TypeScript + Tailwind):
+  https://github.com/Giovanni-LOS/gptibia/tree/main/web
+  - Entrada HTML e configuracao Vite/TS: web/index.html, web/vite.config.ts, web/tsconfig.json
+  - Componentes React e UI shadcn:       web/src/components/
+  - Catalogo de atalhos do jogador:      web/src/data/tibiaCodex.ts
+  - Emblema vetorial e arte editorial:   web/public/favicon.svg, web/public/codex-hero.webp
+
+* Pasta /workflows/ (Workflows do n8n versionados sem segredos):
+  https://github.com/Giovanni-LOS/gptibia/tree/main/workflows
+  - Workflow unificado ativo:            workflows/gptibia_unified_workflow.json
+  - Workflow de ingestao RAG:            workflows/gptibia_ingestion_workflow.json
+  - Versoes anteriores preservadas:      workflows/legacy/
+
+* Pasta /supabase/ (Backend serverless 24/7):
+  https://github.com/Giovanni-LOS/gptibia/blob/main/supabase/functions/tibiawiki-api/index.ts
+
+* Pasta /docs/ (Documentacao tecnica, especificacoes e entregas):
+  - Especificacao de comportamento e System Message (EA1):
+    https://github.com/Giovanni-LOS/gptibia/blob/main/docs/specs/comportamento_agente.md
+  - Casos de Teste CT01 a CT11 e ciclos de ajuste (v1 -> v2):
+    https://github.com/Giovanni-LOS/gptibia/blob/main/docs/specs/testes_comunicacao.md
+  - Contratos HTTP do Webhook, CORS e payloads (EA2):
+    https://github.com/Giovanni-LOS/gptibia/blob/main/docs/API_WEBHOOK.md
+  - Arquitetura hibrida de dados e seguranca SQL:
+    https://github.com/Giovanni-LOS/gptibia/blob/main/docs/ARQUITETURA_DADOS.md
+  - Registro historico inicial da base de 25/08:
+    https://github.com/Giovanni-LOS/gptibia/blob/main/docs/archive/base_conhecimento_gptibia.json
+  - Arquivos .txt consolidados das entregas EA2 e EA3:
+    https://github.com/Giovanni-LOS/gptibia/tree/main/docs/deliverables
+
+* Pasta /scripts/ (Pipeline de dados, exportacao RAG, ingestao e utilitarios):
+  https://github.com/Giovanni-LOS/gptibia/tree/main/scripts
+  - scripts/export_rag_knowledge.py
+  - scripts/ingest_supabase_knowledge.py
+  - scripts/create_tibiawiki_views.py
+  - scripts/tibiawiki_http_api.py
+  - scripts/configure_n8n_http_workflow.py
+  - scripts/update_tibiawiki_db.sh e scripts/validate_tibiawiki_db.py
+
+* Pasta /tests/ (18 testes unitarios automatizados em Python):
+  https://github.com/Giovanni-LOS/gptibia/tree/main/tests
+  - tests/test_export_rag_knowledge.py
+  - tests/test_ingest_and_workflows.py
+  - tests/test_tibiawiki_http_api.py
+  - tests/test_tibiawiki_views.py
+
+* Pasta /infra/ (Docker Compose e servidor MCP SSE legado local):
+  https://github.com/Giovanni-LOS/gptibia/tree/main/infra
+
+
+6. PRINCIPAIS AJUSTES REALIZADOS A PARTIR DOS TESTES E AVALIACOES ANTERIORES
+--------------------------------------------------------------------------------
+1. Refinamento v1 -> v2 do System Message (EA1):
+   Inclusao de politica anti-cheat/bot, recusa explicita fora do dominio Tibia
+   (CT04) e questionamento previo quando pedidos de hunt chegam sem contexto (CT03).
+2. View item_details e Domain Tools dedicadas (CT08 / CT10):
+   Criacao da view item_details para devolver ataque, defesa (+3) e peso (42 oz)
+   da Magic Sword numa unica consulta, e endpoints especializados (quest, creature,
+   item) para evitar alucinacao em casos como Angry Demon e Annihilation Bear.
+3. Migracao completa para nuvem 24/7 (Supabase pgvector + Edge Function):
+   Eliminacao da dependencia de tuneis locais efemeros e carga de 100% do corpus
+   (2.611 documentos / 2.626 chunks) no pgvector do Supabase.
+4. Unificacao de canais no n8n + protecao de entrada:
+   Integracao de Telegram e Webhook HTTP no mesmo workflow (AbSeHbMVcVZNaaCg),
+   separacao de memoria por sessionId e validacao rigorosa contra payloads
+   nao-string, arrays ou mensagens acima de 4.000 caracteres (HTTP 400).
+5. Correcao do dialeto SQL no fallback (tibiawiki_sql_query):
+   Ajuste da descricao da tool de "SQLite" para "PostgreSQL schema tibiawiki",
+   validado ao vivo com consultas de agregacao e joins (ex: COUNT e imbuements).
+6. Validacao automatizada e build de producao:
+   18 testes unitarios Python aprovados (python3 -m unittest discover -s tests -v),
+   verificacao estrita de TypeScript (tsc --noEmit) e build Vite em web/dist.
+================================================================================

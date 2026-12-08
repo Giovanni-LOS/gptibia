@@ -1,0 +1,175 @@
+================================================================================
+DAIA - DESENVOLVIMENTO DE AGENTES DE INTELIGENCIA ARTIFICIAL (IFB)
+EA2 - PROJETO DE RAG E WEBHOOKS
+================================================================================
+
+1. IDENTIFICACAO DO PROJETO
+--------------------------------------------------------------------------------
+Projeto:            GPTibia - Agente Inteligente de Suporte Tatico para Tibia
+Disciplina:         Desenvolvimento de Agentes de Inteligencia Artificial (DAIA)
+Autor / GitHub:     Giovanni-LOS
+Repositorio GitHub: https://github.com/Giovanni-LOS/gptibia
+
+Objetivo da EA2:
+Evoluir o Agente de IA desenvolvido na EA1, incorporando uma base de
+conhecimento vetorial com RAG (Retrieval-Augmented Generation) e expondo o
+agente como servico HTTP via Webhook do n8n, documentando rotas, entradas,
+respostas e localizacao dos arquivos executaveis e documentais.
+
+
+2. ONDE ESTAO OS DOCUMENTOS E CODIGOS NO REPOSITORIO GITHUB
+--------------------------------------------------------------------------------
+Para facilitar a avaliacao, os arquivos desta etapa estao organizados por pasta
+no repositorio https://github.com/Giovanni-LOS/gptibia :
+
+- Pasta /workflows/ (Fluxos JSON exportados do n8n):
+  * Workflow Principal Ativo (Webhook HTTP + Telegram + AI Agent + RAG + SQL):
+    Caminho: workflows/gptibia_unified_workflow.json
+    Link:    https://github.com/Giovanni-LOS/gptibia/blob/main/workflows/gptibia_unified_workflow.json
+
+  * Workflow de Ingestao Vetorial (Carga em lotes no Supabase pgvector):
+    Caminho: workflows/gptibia_ingestion_workflow.json
+    Link:    https://github.com/Giovanni-LOS/gptibia/blob/main/workflows/gptibia_ingestion_workflow.json
+
+- Pasta /docs/ (Especificacoes da API, Arquitetura e Documentos da EA1):
+  * Contrato completo de Rotas HTTP, Payloads e Exemplos (EA2):
+    Caminho: docs/API_WEBHOOK.md
+    Link:    https://github.com/Giovanni-LOS/gptibia/blob/main/docs/API_WEBHOOK.md
+
+  * Arquitetura Hibrida de Dados (RAG + PostgreSQL/Edge Function + TibiaData):
+    Caminho: docs/ARQUITETURA_DADOS.md
+    Link:    https://github.com/Giovanni-LOS/gptibia/blob/main/docs/ARQUITETURA_DADOS.md
+
+  * Comportamento e System Message do Agente (herdado e evoluido da EA1):
+    Caminho: docs/specs/comportamento_agente.md
+    Link:    https://github.com/Giovanni-LOS/gptibia/blob/main/docs/specs/comportamento_agente.md
+
+  * Casos de Teste e Resultados de Validacao (CT01 a CT11):
+    Caminho: docs/specs/testes_comunicacao.md
+    Link:    https://github.com/Giovanni-LOS/gptibia/blob/main/docs/specs/testes_comunicacao.md
+
+  * Catalogo Documental Inicial (registro historico da atividade de 25/08):
+    Caminho: docs/archive/base_conhecimento_gptibia.json
+    Link:    https://github.com/Giovanni-LOS/gptibia/blob/main/docs/archive/base_conhecimento_gptibia.json
+
+- Pasta /scripts/ (Pipeline do Corpus RAG e Configuracao):
+  * Exportador do corpus RAG a partir do snapshot TibiaWiki-SQL:
+    Caminho: scripts/export_rag_knowledge.py
+    Link:    https://github.com/Giovanni-LOS/gptibia/blob/main/scripts/export_rag_knowledge.py
+
+  * Script de envio em lotes dos chunks e embeddings para o Webhook de ingestao:
+    Caminho: scripts/ingest_supabase_knowledge.py
+    Link:    https://github.com/Giovanni-LOS/gptibia/blob/main/scripts/ingest_supabase_knowledge.py
+
+  * Configurador de URL/Token em ambiente local (sem expor segredos no Git):
+    Caminho: scripts/configure_n8n_http_workflow.py
+    Link:    https://github.com/Giovanni-LOS/gptibia/blob/main/scripts/configure_n8n_http_workflow.py
+
+- Pasta /supabase/ (Backend estruturado em nuvem consultado pelas Tools):
+  * Codigo-fonte da Edge Function REST read-only (tibiawiki-api):
+    Caminho: supabase/functions/tibiawiki-api/index.ts
+    Link:    https://github.com/Giovanni-LOS/gptibia/blob/main/supabase/functions/tibiawiki-api/index.ts
+
+- Pasta /tests/ e Raiz:
+  * Suite de 18 testes unitarios automatizados (unittest):
+    https://github.com/Giovanni-LOS/gptibia/tree/main/tests
+  * Visao geral do repositorio e Diario tecnico:
+    https://github.com/Giovanni-LOS/gptibia/blob/main/README.md
+    https://github.com/Giovanni-LOS/gptibia/blob/main/DEVLOG.md
+
+
+3. WORKFLOWS EXECUTAVEIS NO N8N (https://n8n.incluc0de.com.br)
+--------------------------------------------------------------------------------
+- Workflow Principal Unificado (Ativo em producao):
+  Nome:       GPTibia - Agente Unificado (Telegram + Webhook + Supabase RAG)
+  Link n8n:   https://n8n.incluc0de.com.br/workflow/AbSeHbMVcVZNaaCg
+  Webhook:    POST https://n8n.incluc0de.com.br/webhook/gptibia-chat
+  JSON Git:   workflows/gptibia_unified_workflow.json
+
+- Workflow de Ingestao RAG no Supabase (Sob demanda / desativado apos carga):
+  Nome:       GPTibia - Supabase Knowledge Ingestion
+  Link n8n:   https://n8n.incluc0de.com.br/workflow/sHZ7T4hDz2x06VHt
+  Endpoint:   POST https://n8n.incluc0de.com.br/webhook/gptibia-knowledge-ingest-7d8f4a21
+  JSON Git:   workflows/gptibia_ingestion_workflow.json
+
+
+4. BASE DOCUMENTAL UTILIZADA NO RAG (SUPABASE PGVECTOR)
+--------------------------------------------------------------------------------
+- Origem do corpus real:
+  * O catalogo inicial da atividade de 25/08 (docs/archive/base_conhecimento_gptibia.json)
+    foi auditado e preservado como registro historico. Para evitar links quebrados
+    ou fontes vazias, o corpus definitivo do RAG foi exportado diretamente de dados
+    reais do TibiaWiki via scripts/export_rag_knowledge.py (tibiawikisql 9.0.0) e
+    ingerido em lotes via scripts/ingest_supabase_knowledge.py.
+- Armazenamento vetorial em nuvem:
+  * Banco:   Supabase PostgreSQL + extensao pgvector
+  * Tabela:  public.documents | Funcao RPC de busca: public.match_documents
+  * Modelo:  OpenAI text-embedding-3-small (1536 dimensoes)
+  * Chunking: ate 1.200 caracteres com overlap de 180 caracteres
+- Cobertura ingerida e verificavel ao vivo:
+  * Total indexado: 2.611 documentos unicos (2.626 chunks vetoriais)
+    - Criaturas:  1.976 documentos (1.982 chunks)
+    - Quests:       368 documentos (377 chunks)
+    - Spells:       195 documentos (195 chunks)
+    - Imbuements:    72 documentos (72 chunks)
+- Endpoint publico para conferir as contagens reais do RAG e da base ao vivo:
+  GET https://laqjrfeigqoxpycuyhvn.supabase.co/functions/v1/tibiawiki-api/health
+
+
+5. COMUNICACAO HTTP: ROTAS, DADOS DE ENTRADA E RESPOSTAS
+--------------------------------------------------------------------------------
+5.1. Rota Principal do Agente (Producao)
+* Metodo e URL: POST https://n8n.incluc0de.com.br/webhook/gptibia-chat
+* CORS:         Habilitado (Access-Control-Allow-Origin: *)
+* Preflight:    OPTIONS https://n8n.incluc0de.com.br/webhook/gptibia-chat -> HTTP 204
+
+5.2. Dados de Entrada (Request JSON - Content-Type: application/json)
+* message   (string, obrigatorio, 1..4000 chars): pergunta enviada ao agente.
+            (Tambem aceita sinonimos: question, prompt, query, text)
+* sessionId (string, opcional, padrao "web-default"): identificador da sessao
+            para memoria contextual (tambem aceita session_id ou chatId).
+
+Exemplo de JSON de entrada:
+{
+  "message": "O que preciso saber antes de enfrentar Demons na Inquisition Quest?",
+  "sessionId": "avaliacao-ea2-01"
+}
+
+Exemplo pronto de teste via terminal (curl):
+curl -X POST https://n8n.incluc0de.com.br/webhook/gptibia-chat \
+  -H "Content-Type: application/json" \
+  -d '{"message":"Qual o ataque, defesa e peso da Magic Sword?","sessionId":"avaliacao-ea2"}'
+
+5.3. Resposta de Sucesso (HTTP 200 JSON)
+{
+  "ok": true,
+  "agent": "GPTibia",
+  "sessionId": "avaliacao-ea2-01",
+  "question": "O que preciso saber antes de enfrentar Demons na Inquisition Quest?",
+  "reply": "<Resposta formatada em Markdown fundamentada no RAG + Edge Function + TibiaData>",
+  "timestamp": "2026-12-08T02:45:41.262Z",
+  "sources": {
+    "rag": "Supabase pgvector (Tibia Knowledge)",
+    "structured": "Supabase TibiaWiki Edge Function",
+    "realtime": "TibiaData API v4"
+  }
+}
+
+5.4. Resposta de Validacao de Entrada (HTTP 400 JSON)
+Retornada automaticamente pelo no Validar Entrada quando message esta ausente,
+vazio, nao-string, excede 4000 caracteres ou o corpo JSON e invalido:
+{
+  "ok": false,
+  "error": "Campo 'message' e obrigatorio no JSON de entrada.",
+  "example": {
+    "message": "Qual a fraqueza elemental do Demon?",
+    "sessionId": "sessao-demo"
+  }
+}
+
+5.5. Rota Auxiliar de Diagnostico (Health Check Supabase)
+* Metodo e URL: GET https://laqjrfeigqoxpycuyhvn.supabase.co/functions/v1/tibiawiki-api/health
+* Resposta:     HTTP 200 JSON com status ("healthy"), snapshot_timestamp e
+                contagens atualizadas de rag_documents, rag_chunks, creatures,
+                items, quests, spells, npcs e imbuements.
+================================================================================
