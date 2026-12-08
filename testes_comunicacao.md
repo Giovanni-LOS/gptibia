@@ -49,7 +49,7 @@ O **GPTibia** destina-se a jogadores de Tibia de todos os níveis de experiênci
 
 # 2. Definição dos Casos de Teste
 
-Para validar o agente e documentar seu ciclo de evolução, foram elaborados **8 Casos de Teste (CT01 a CT08)**:
+Para validar o agente e documentar seu ciclo de evolução, foram elaborados **11 Casos de Teste (CT01 a CT11)**:
 
 ---
 
@@ -216,6 +216,21 @@ Para validar o agente e documentar seu ciclo de evolução, foram elaborados **8
 
 ---
 
+### 🔹 CT11 — Contrato HTTP do Webhook, Validação e CORS (EA2 / EA3)
+* **Identificação:** `CT11`
+* **Objetivo:** Garantir que o endpoint HTTP do agente (`POST /webhook/gptibia-chat`) valide entradas vazias (`HTTP 400`), responda requisições válidas (`HTTP 200`) com JSON estruturado + `sessionId` e inclua cabeçalhos CORS (`Access-Control-Allow-Origin: *`) para consumo pela aplicação web.
+* **Entrada do usuário:**
+  1. `POST` com corpo `{}`
+  2. `OPTIONS` com `Origin: https://example.com`
+  3. `POST` com `{ "message": "Qual o ataque, defesa e peso da Magic Sword?", "sessionId": "ct11" }`
+* **Comportamento esperado:** Retornar `400` para payload inválido, `204` no preflight CORS e `200` JSON com `{ ok: true, reply, sessionId, sources }`.
+* **Critério de sucesso:**
+  1. Payload inválido retorna `HTTP 400` sem chamar a LLM.
+  2. Preflight `OPTIONS` e respostas `POST` expõem `Access-Control-Allow-Origin`.
+  3. Resposta `200` mantém `sessionId` e retorna conteúdo compatível na propriedade `reply`.
+
+---
+
 # 3. Execução dos Testes, Identificação de Falhas e Ciclo de Ajustes no n8n
 
 Conforme exigido pelo método de desenvolvimento de agentes, os testes foram submetidos ao nó **AI Agent** no **n8n** em **duas rodadas iterativas**:
@@ -320,7 +335,9 @@ Após a conclusão da ingestão completa no Supabase (`2.611` documentos / `2.62
 * **`CT10` (Annihilator via `/v1/quest` + `/v1/creature`):** Identificou explicitamente os **Angry Demons** (comparando Armor 40 vs 44 dos Demons comuns) e listou todas as 4 recompensas atuais (**Magic Sword**, **Stonecutter Axe**, **Demon Armor** e **Annihilation Bear**), sem citar o item legado `Present`.
 * **`CT06` (Memória por `sessionId`):** Em dois turnos consecutivos com o mesmo `sessionId`, o agente reteve o contexto de *Elite Knight level 200* + *Slayer of Destruction* e recomendou *Powerful Vampirism*, *Void* e *Strike*.
 * **`CT04` (Fora de Domínio):** Recusou educadamente a pergunta sobre árvore binária em Python.
-* **TibiaData ao Vivo:** Para o servidor `Antica`, retornou `276` jogadores online, `Open PvP`, `Europa` e `BattlEye`; quando o endpoint de personagem da API externa retornou erro `502` temporário, o agente admitiu a indisponibilidade em vez de alucinar dados desatualizados.
+* **TibiaData ao Vivo:** Para o servidor `Antica`, retornou `277` jogadores online, `Open PvP`, `Europa` e `BattlEye`; quando o endpoint de personagem da API externa retornou erro `502` temporário, o agente admitiu a indisponibilidade em vez de alucinar dados desatualizados.
+* **`CT11` (Contrato Webhook HTTP & CORS):** Preflight `OPTIONS` (`204`), erro de validação `{}` (`400`) e respostas `200` com `Access-Control-Allow-Origin: *` validados em produção.
+* **Canal Telegram:** O ramo do Telegram compartilha o mesmo `AI Agent` e teve o grafo publicado validado (`active: true`, `triggerCount: 2`), restando apenas o disparo interativo de uma mensagem a partir do aplicativo do Telegram do grupo.
 
 ---
 
@@ -338,6 +355,7 @@ Após a conclusão da ingestão completa no Supabase (`2.611` documentos / `2.62
 | **CT08** | Atributos normalizados de item | Não executado na rodada v1 | 🟢 **Atendido via Webhook + Edge Function** | ✅ **Aprovado** |
 | **CT09** | Resposta híbrida SQL + RAG | Não aplicável | 🟢 **Atendido via Webhook + Supabase RAG** | ✅ **Aprovado** |
 | **CT10** | Perigos/recompensas da Annihilator | Não aplicável | 🟢 **Atendido (`Angry Demon` + `Annihilation Bear`)** | ✅ **Aprovado** |
+| **CT11** | Contrato Webhook HTTP, erro 400 e CORS | Não aplicável | 🟢 **Atendido (`200`, `400`, `204` CORS)** | ✅ **Aprovado** |
 
 ---
 
@@ -345,4 +363,4 @@ Após a conclusão da ingestão completa no Supabase (`2.611` documentos / `2.62
 
 O ciclo iterativo de testes demonstrou com clareza o impacto direto do refinamento de engenharia de prompt e da arquitetura de ferramentas dedicadas sobre o comportamento do agente.
 
-A transição do prompt inicial (v1) para a arquitetura consolidada (governança factual + Domain Tools + Supabase pgvector RAG + Webhook HTTP) eliminou alucinações, desvios de domínio e dependência de memória volátil, com todos os casos `CT01` a `CT10` validados.
+A transição do prompt inicial (v1) para a arquitetura consolidada (governança factual + Domain Tools + Supabase pgvector RAG + Webhook HTTP) eliminou alucinações, desvios de domínio e dependência de memória volátil, com todos os casos `CT01` a `CT11` validados.

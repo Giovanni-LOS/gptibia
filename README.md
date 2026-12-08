@@ -1,7 +1,7 @@
 # 🗡️ GPTibia — Agente Inteligente de Suporte e Estratégia para Tibia
 
 > **Disciplina:** Desenvolvimento de Agentes de IA (DAIA)  
-> **Plataforma:** n8n + Telegram Bot + LangChain  
+> **Plataforma:** n8n + Telegram Bot + Web App (Webhook) + Supabase (`pgvector` & Edge Functions)
 > **Integrantes:** Grupo de DAIA  
 
 ---
@@ -12,7 +12,7 @@ O **GPTibia** é um agente inteligente autônomo projetado para atuar como o **o
 
 Durante o jogo, os jogadores precisam consultar constantemente dezenas de páginas da Wiki para checar fraquezas elementais de monstros, passos complexos de quests, localizações de NPCs, fórmulas de dano ou verificar se bosses e jogadores adversários estão ativos. 
 
-O **GPTibia** resolve esse problema centralizando fontes verificáveis em uma interface conversacional via **Telegram**, combinando **inteligência generativa (LLMs)**, **recuperação de informação em documentos reais (RAG)**, **banco de dados estruturado da Wiki** e **APIs comunitárias em tempo real**.
+O **GPTibia** resolve esse problema centralizando fontes verificáveis em uma interface conversacional unificada via **Telegram** e **Aplicação Web (Webhook HTTP)**, combinando **inteligência generativa (LLMs)**, **recuperação de informação em documentos reais (RAG)**, **banco de dados estruturado da Wiki** e **APIs comunitárias em tempo real**.
 
 ---
 
@@ -69,7 +69,7 @@ flowchart TD
 | Etapa / Atividade | Descrição no Projeto GPTibia |
 | :--- | :--- |
 | **Atividade 11/08 (EA1 — System Message)** | [`comportamento_agente.md`](comportamento_agente.md): persona, foco estrito no domínio Tibia, política anti-cheat e governança factual entre ferramentas e LLM. |
-| **Atividade 18/08 (Casos de Teste CT01–CT10)** | [`testes_comunicacao.md`](testes_comunicacao.md): validação iterativa v1 → v2 no n8n e validação ponta a ponta via Webhook HTTP. |
+| **Atividade 18/08 (Casos de Teste CT01–CT11)** | [`testes_comunicacao.md`](testes_comunicacao.md): validação iterativa v1 → v2 no n8n e validação ponta a ponta via Webhook HTTP (`CT01`–`CT11`). |
 | **Atividade 25/08 (Base Documental)** | [`base_conhecimento_gptibia.json`](base_conhecimento_gptibia.json) preservada como histórico e substituída pelo corpus real de 2.611 documentos derivados do `tibiawiki-sql`. |
 | **EA2 (RAG + Webhooks HTTP)** | Base vetorial completa no Supabase (`pgvector`), workflow de ingestão, serviço Webhook HTTP no n8n e contrato documentado em [`docs/API_WEBHOOK.md`](docs/API_WEBHOOK.md). |
 | **EA3 (Projeto Final Completo)** | Consolidação em nuvem 24/7: workflow unificado Telegram + Webhook HTTP (`gptibia_unified_workflow.json`), Aplicação Web (`web/`), Supabase RAG + Edge Function `tibiawiki-api` e TibiaData v4. |
