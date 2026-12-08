@@ -312,7 +312,7 @@ Submetemos novamente os casos que haviam falhado para validar a eficácia do nov
 
 ## 5.2. Terceira Rodada — Validação Integrada via Webhook HTTP + Supabase (07/12/2026)
 
-Após a conclusão da ingestão completa no Supabase (`2.611` documentos / `2.626` chunks), publicação da Edge Function `tibiawiki-api` e ativação do workflow `GPTibia - Webhook API (HTTP Service)` (`POST https://n8n.incluc0de.com.br/webhook/gptibia-chat`), os cenários integrados foram executados ponta a ponta:
+Após a conclusão da ingestão completa no Supabase (`2.611` documentos / `2.626` chunks), publicação da Edge Function `tibiawiki-api` e consolidação do workflow unificado `GPTibia - Agente Unificado (Telegram + Webhook + Supabase RAG)` (`AbSeHbMVcVZNaaCg`, endpoint `POST https://n8n.incluc0de.com.br/webhook/gptibia-chat`), os cenários integrados foram executados ponta a ponta:
 
 * **Validação de Payload (`HTTP 400`):** Requisição com corpo `{}` retornou `400 Bad Request` com mensagem orientando o campo obrigatório `message`.
 * **`CT08` (Magic Sword via `/v1/item`):** Retornou `HTTP 200` com `Ataque 48`, `Defesa 35 (+3)`, `Peso 42.00 oz`, `Level mínimo 80` e `2 Imbuement Slots`.

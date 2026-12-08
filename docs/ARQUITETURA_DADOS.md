@@ -64,21 +64,13 @@ O servidor Python local ([`scripts/tibiawiki_http_api.py`](../scripts/tibiawiki_
 ./scripts/start_tibiawiki_http_api.sh
 ./scripts/start_tibiawiki_http_tunnel.sh
 ./scripts/configure_n8n_http_workflow.py --api-url https://SEU-TUNEL.trycloudflare.com
-./scripts/configure_n8n_http_workflow.py \
-  --api-url https://SEU-TUNEL.trycloudflare.com \
-  --template gptibia_webhook_workflow.json \
-  --output gptibia_webhook_workflow.local.json
 ```
 
-Para apontar os templates versionados para a Edge Function do Supabase:
+Para apontar o template unificado para a Edge Function do Supabase:
 
 ```bash
 ./scripts/configure_n8n_http_workflow.py \
   --api-url https://laqjrfeigqoxpycuyhvn.supabase.co/functions/v1/tibiawiki-api
-./scripts/configure_n8n_http_workflow.py \
-  --api-url https://laqjrfeigqoxpycuyhvn.supabase.co/functions/v1/tibiawiki-api \
-  --template gptibia_webhook_workflow.json \
-  --output gptibia_webhook_workflow.local.json
 ```
 
 Os arquivos `.runtime/` e `*.local.json` contêm segredos operacionais e são ignorados pelo Git.

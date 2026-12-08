@@ -54,7 +54,7 @@ flowchart TD
 * O servidor Python local ([`scripts/tibiawiki_http_api.py`](scripts/tibiawiki_http_api.py)) continua mantido para execução offline/desenvolvimento.
 
 ### 🔌 3. Comunicação por Webhook HTTP e Aplicação Web Consumidora (EA2 / EA3)
-* **API Webhook no n8n ([`gptibia_webhook_workflow.json`](gptibia_webhook_workflow.json)):** expõe `POST https://n8n.incluc0de.com.br/webhook/gptibia-chat`, aceitando `{ "message": "...", "sessionId": "..." }`, validando entradas (`HTTP 400`) e devolvendo JSON estruturado com memória isolada por `sessionId` e CORS habilitado.
+* **Workflow Unificado no n8n ([`gptibia_unified_workflow.json`](gptibia_unified_workflow.json)):** reúne os dois canais de entrada (`Telegram Trigger` + `Webhook POST /webhook/gptibia-chat`) em um único `AI Agent (GPTibia)` com `Chat Memory` isolada por sessão (`tg-<chatId>` no Telegram e `sessionId` no Webhook), validação de entrada (`HTTP 400`), roteamento automático de saída e CORS habilitado.
 * **Aplicação Web ([`web/`](web/)):** interface conversacional temática de Tibia que consome o Webhook do n8n, renderiza tabelas/Markdown, oferece atalhos para os casos de uso `CT01`–`CT10` e exibe o contrato HTTP ao vivo.
 * Documentação completa das rotas e payloads em [`docs/API_WEBHOOK.md`](docs/API_WEBHOOK.md).
 
@@ -72,7 +72,7 @@ flowchart TD
 | **Atividade 18/08 (Casos de Teste CT01–CT10)** | [`testes_comunicacao.md`](testes_comunicacao.md): validação iterativa v1 → v2 no n8n e validação ponta a ponta via Webhook HTTP. |
 | **Atividade 25/08 (Base Documental)** | [`base_conhecimento_gptibia.json`](base_conhecimento_gptibia.json) preservada como histórico e substituída pelo corpus real de 2.611 documentos derivados do `tibiawiki-sql`. |
 | **EA2 (RAG + Webhooks HTTP)** | Base vetorial completa no Supabase (`pgvector`), workflow de ingestão, serviço Webhook HTTP no n8n e contrato documentado em [`docs/API_WEBHOOK.md`](docs/API_WEBHOOK.md). |
-| **EA3 (Projeto Final Completo)** | Consolidação em nuvem 24/7: Telegram Bot (`gptibia_telegram_workflow.json`), Webhook HTTP (`gptibia_webhook_workflow.json`), Aplicação Web (`web/`), Supabase RAG + Edge Function `tibiawiki-api` e TibiaData v4. |
+| **EA3 (Projeto Final Completo)** | Consolidação em nuvem 24/7: workflow unificado Telegram + Webhook HTTP (`gptibia_unified_workflow.json`), Aplicação Web (`web/`), Supabase RAG + Edge Function `tibiawiki-api` e TibiaData v4. |
 
 ---
 
@@ -94,13 +94,9 @@ python3 -m unittest discover -s tests -v
 # 2. Gerar snapshot local SQLite + corpus JSON (opcional para uso offline/atualização)
 ./scripts/update_tibiawiki_db.sh
 
-# 3. Injetar URL da API (Supabase Edge Function ou túnel local) nos workflows
+# 3. Injetar URL da API (Supabase Edge Function ou túnel local) no workflow unificado
 ./scripts/configure_n8n_http_workflow.py \
   --api-url https://laqjrfeigqoxpycuyhvn.supabase.co/functions/v1/tibiawiki-api
-./scripts/configure_n8n_http_workflow.py \
-  --api-url https://laqjrfeigqoxpycuyhvn.supabase.co/functions/v1/tibiawiki-api \
-  --template gptibia_webhook_workflow.json \
-  --output gptibia_webhook_workflow.local.json
 
 # 4. Rodar a aplicação web localmente
 python3 -m http.server 4173 --directory web

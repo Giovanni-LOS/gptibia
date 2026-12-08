@@ -234,10 +234,10 @@ O **GPTibia** é um agente autônomo baseado em IA, orquestrado no **n8n**, que 
   * Criação das funções RPC seguras (`tibiawiki_get_quest`, `tibiawiki_get_creature`, `tibiawiki_get_item`, `tibiawiki_exec_select` `STABLE` read-only e `tibiawiki_health`).
   * Publicação da Edge Function [`supabase/functions/tibiawiki-api/index.ts`](supabase/functions/tibiawiki-api/index.ts) com autenticação Bearer token via hash SHA-256 em `tibiawiki.api_tokens` (sem segredo em texto claro no banco ou no Git).
 
-#### 3. Consolidação dos Workflows no n8n (`1.98.1`)
-* **Telegram (`AbSeHbMVcVZNaaCg`):** Atualizado para `"GPTibia - Telegram Bot (Supabase RAG + Domain Tools)"` com o *System Message* de governança factual, `Tibia Knowledge - RAG` no Supabase, `TibiaData` e as 4 tools apontando para a Edge Function do Supabase.
-* **Webhook HTTP (`XvNXKE9me8u5OuuO`):** Novo workflow ativo `"GPTibia - Webhook API (HTTP Service)"` em `POST https://n8n.incluc0de.com.br/webhook/gptibia-chat`, com normalização de entrada, validação (`HTTP 400`), memória por `sessionId`, CORS liberado e resposta JSON padronizada.
-* Templates versionados sincronizados em [`gptibia_telegram_workflow.json`](gptibia_telegram_workflow.json), [`gptibia_webhook_workflow.json`](gptibia_webhook_workflow.json) e [`gptibia_ingestion_workflow.json`](gptibia_ingestion_workflow.json).
+#### 3. Unificação dos Canais no n8n (`1.98.1`)
+* **Workflow Único (`AbSeHbMVcVZNaaCg`):** Consolidado em `"GPTibia - Agente Unificado (Telegram + Webhook + Supabase RAG)"` (22 nós ativos), reunindo `Telegram Trigger` e `Webhook - Chat GPTibia` (`POST https://n8n.incluc0de.com.br/webhook/gptibia-chat`) em um único `AI Agent (GPTibia)` via nós de normalização + `Contexto Unificado` + `Validar Entrada` + `Rotear Canal`.
+* Isso eliminou a duplicação de `System Message`, memória (`tg-<chatId>` vs `sessionId`) e tools (Supabase RAG, TibiaData e Edge Function do Supabase), removendo os workflows obsoletos do painel do n8n e desativando o workflow de ingestão (`sHZ7T4hDz2x06VHt`) após a carga.
+* Templates versionados sincronizados em [`gptibia_unified_workflow.json`](gptibia_unified_workflow.json) e [`gptibia_ingestion_workflow.json`](gptibia_ingestion_workflow.json).
 
 #### 4. Aplicação Web Consumidora (`web/`) e Validação E2E
 * Criada a aplicação web estática em [`web/`](web/) (`index.html`, `styles.css`, `app.js`, `vercel.json` + workflow `.github/workflows/pages.yml`), consumindo diretamente o Webhook HTTP do n8n com suporte a Markdown/tabelas, gerenciamento de `sessionId`, atalhos para os casos `CT01`–`CT10` e inspetor de payload JSON.

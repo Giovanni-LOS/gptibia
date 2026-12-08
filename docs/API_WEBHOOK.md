@@ -6,8 +6,8 @@ Este documento descreve as rotas HTTP, formatos de entrada/saída, persistência
 
 ## 1. Serviço Principal do Agente (n8n Webhook)
 
-* **Workflow no n8n:** `GPTibia - Webhook API (HTTP Service)` (`ID: XvNXKE9me8u5OuuO`)
-* **Arquivo versionado:** [`gptibia_webhook_workflow.json`](../gptibia_webhook_workflow.json)
+* **Workflow no n8n:** `GPTibia - Agente Unificado (Telegram + Webhook + Supabase RAG)` (`ID: AbSeHbMVcVZNaaCg`)
+* **Arquivo versionado:** [`gptibia_unified_workflow.json`](../gptibia_unified_workflow.json)
 * **Endpoint de Produção:** `POST https://n8n.incluc0de.com.br/webhook/gptibia-chat`
 * **CORS:** Habilitado (`OPTIONS` retorna `204`; respostas `200`/`400` incluem `Access-Control-Allow-Origin: *`)
 
@@ -136,5 +136,5 @@ Para garantir operação 24/7 em nuvem sem depender de túneis efêmeros locais,
 
 ## 4. Aplicações Consumidoras Conectadas
 
-1. **Bot do Telegram (`AbSeHbMVcVZNaaCg`):** recebe mensagens no Telegram, consulta as mesmas tools e base RAG do Supabase e responde com memória por `chat.id`.
+1. **Bot do Telegram (`AbSeHbMVcVZNaaCg`):** recebe mensagens no Telegram pelo mesmo workflow unificado, normaliza `sessionId = tg-<chatId>`, consulta as tools/RAG do Supabase e responde via `Telegram - Send Message`.
 2. **Aplicação Web GPTibia ([`web/`](../web/)):** interface web responsiva que consome diretamente `POST https://n8n.incluc0de.com.br/webhook/gptibia-chat`, mantém `sessionId` no navegador, renderiza tabelas/Markdown e disponibiliza atalhos para os casos de uso `CT01`–`CT10` e inspetor do contrato HTTP.

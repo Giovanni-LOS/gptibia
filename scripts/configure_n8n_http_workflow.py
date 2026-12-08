@@ -23,12 +23,12 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--template",
         type=Path,
-        default=project_root / "gptibia_telegram_workflow.json",
+        default=project_root / "gptibia_unified_workflow.json",
     )
     parser.add_argument(
         "--output",
         type=Path,
-        default=project_root / "gptibia_telegram_workflow.local.json",
+        default=project_root / "gptibia_unified_workflow.local.json",
     )
     return parser.parse_args()
 
