@@ -239,9 +239,9 @@ O **GPTibia** é um agente autônomo baseado em IA, orquestrado no **n8n**, que 
 * Isso eliminou a duplicação de `System Message`, memória (`tg-<chatId>` vs `sessionId`) e tools (Supabase RAG, TibiaData e Edge Function do Supabase), removendo os workflows obsoletos do painel do n8n e desativando o workflow de ingestão (`sHZ7T4hDz2x06VHt`) após a carga.
 * Templates versionados sincronizados em [`gptibia_unified_workflow.json`](gptibia_unified_workflow.json) e [`gptibia_ingestion_workflow.json`](gptibia_ingestion_workflow.json).
 
-#### 4. Aplicação Web Consumidora (`web/`) e Validação E2E
-* Criada a aplicação web estática em [`web/`](web/) (`index.html`, `styles.css`, `app.js`, `vercel.json` + workflow `.github/workflows/pages.yml`), consumindo diretamente o Webhook HTTP do n8n com suporte a Markdown/tabelas, gerenciamento de `sessionId`, atalhos para os casos `CT01`–`CT10` e inspetor de payload JSON.
-* **Validação executada:** 14 testes unitários locais aprovados; todos os endpoints da Edge Function validados (`200`, `401`, `400`, `404`); bateria E2E no Webhook HTTP aprovada para `HTTP 400`, `CT08` (Magic Sword), `CT09` (Inquisition + Demon), `CT10` (Annihilator + Angry Demon + Annihilation Bear), `CT06` (memória multi-turno), `CT04` (recusa fora de domínio) e `TibiaData` ao vivo (`Antica`).
+#### 4. Aplicação Web Consumidora (`web/` em React + Vite) e Validação E2E
+* Criada a aplicação web em [`web/`](web/) utilizando **React 19 + Vite + `lucide-react` + `react-markdown` + `remark-gfm`**, estruturada com os critérios de design do *unslop* (paleta Warm `#12110f`–`#161513` com acento âmbar `#d99b38`, tipografia `Newsreader` + `Inter` + `JetBrains Mono` `tabular-nums`, arte editorial em `web/public/codex-hero.webp` integrada ao fundo), consumindo diretamente o Webhook HTTP do n8n com gerenciamento de `sessionId`, filtro de casos `CT01`–`CT11`, telemetria `/health` do Supabase e inspetor de payload JSON (`vercel.json` + `.github/workflows/pages.yml`).
+* **Validação executada:** 18 testes unitários locais aprovados (`tests/`), `vite build` concluído sem erros (`web/dist`), todos os endpoints da Edge Function validados (`200`, `401`, `400`, `404`) e bateria E2E no Webhook HTTP aprovada para `HTTP 400`, `CT08` (Magic Sword), `CT09` (Inquisition + Demon), `CT10` (Annihilator + Angry Demon + Annihilation Bear), `CT06` (memória multi-turno), `CT04` (recusa fora de domínio), `CT11` (CORS/contrato) e `TibiaData` ao vivo (`Antica`).
 
 ---
 
