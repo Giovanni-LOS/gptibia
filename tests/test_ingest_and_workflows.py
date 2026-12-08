@@ -57,7 +57,7 @@ class IngestAndWorkflowsTest(unittest.TestCase):
         self.assertEqual(prepared[0]["metadata"]["chunk_count"], 1)
 
     def test_unified_workflow_structure_and_no_hardcoded_secrets(self) -> None:
-        raw_text = (REPO_ROOT / "gptibia_unified_workflow.json").read_text(encoding="utf-8")
+        raw_text = (REPO_ROOT / "workflows" / "gptibia_unified_workflow.json").read_text(encoding="utf-8")
         workflow = json.loads(raw_text)
 
         nodes = {node["name"]: node for node in workflow["nodes"]}
@@ -113,7 +113,7 @@ class IngestAndWorkflowsTest(unittest.TestCase):
                     "--token-file",
                     str(token_file),
                     "--template",
-                    str(REPO_ROOT / "gptibia_unified_workflow.json"),
+                    str(REPO_ROOT / "workflows" / "gptibia_unified_workflow.json"),
                     "--output",
                     str(output_file),
                 ]

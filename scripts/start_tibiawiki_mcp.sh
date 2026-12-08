@@ -5,7 +5,7 @@ set -euo pipefail
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_ROOT="$(cd -- "$SCRIPT_DIR/.." && pwd)"
 DATABASE="$PROJECT_ROOT/data/tibiawiki.db"
-MCP_SERVER="$PROJECT_ROOT/mcp/tibiawiki_sse_server.mjs"
+MCP_SERVER="$PROJECT_ROOT/infra/mcp/tibiawiki_sse_server.mjs"
 RUNTIME_DIR="$PROJECT_ROOT/.runtime"
 TOKEN_FILE="$RUNTIME_DIR/tibiawiki_mcp_token"
 
@@ -21,9 +21,9 @@ if (( NODE_MAJOR < 26 )); then
   exit 1
 fi
 
-if [[ ! -d "$PROJECT_ROOT/mcp/node_modules/@modelcontextprotocol/sdk" ]]; then
+if [[ ! -d "$PROJECT_ROOT/infra/mcp/node_modules/@modelcontextprotocol/sdk" ]]; then
   echo "MCP dependencies are not installed." >&2
-  echo "Run: npm install --prefix $PROJECT_ROOT/mcp" >&2
+  echo "Run: npm install --prefix $PROJECT_ROOT/infra/mcp" >&2
   exit 1
 fi
 

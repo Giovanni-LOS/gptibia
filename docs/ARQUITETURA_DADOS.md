@@ -77,7 +77,7 @@ Os arquivos `.runtime/` e `*.local.json` contêm segredos operacionais e são ig
 
 ## Compatibilidade MCP SSE
 
-O código-fonte oficial da tag `n8n@1.98.1` confirma que o `MCP Client Tool` versão 1 instancia apenas `SSEClientTransport`, sem suporte a Streamable HTTP. Uma variante legada permanece em [`mcp/tibiawiki_sse_server.mjs`](../mcp/tibiawiki_sse_server.mjs) e [`gptibia_telegram_workflow_mcp_sse.json`](../gptibia_telegram_workflow_mcp_sse.json) apenas para redes que suportem SSE persistente.
+O código-fonte oficial da tag `n8n@1.98.1` confirma que o `MCP Client Tool` versão 1 instancia apenas `SSEClientTransport`, sem suporte a Streamable HTTP. Uma variante legada permanece em [`infra/mcp/tibiawiki_sse_server.mjs`](../infra/mcp/tibiawiki_sse_server.mjs) e [`workflows/legacy/gptibia_telegram_workflow_mcp_sse.json`](../workflows/legacy/gptibia_telegram_workflow_mcp_sse.json) apenas para redes que suportem SSE persistente.
 
 ## Regras para o agente
 

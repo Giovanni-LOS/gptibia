@@ -7,7 +7,7 @@ Este documento descreve as rotas HTTP, formatos de entrada/saída, persistência
 ## 1. Serviço Principal do Agente (n8n Webhook)
 
 * **Workflow no n8n:** `GPTibia - Agente Unificado (Telegram + Webhook + Supabase RAG)` (`ID: AbSeHbMVcVZNaaCg`)
-* **Arquivo versionado:** [`gptibia_unified_workflow.json`](../gptibia_unified_workflow.json)
+* **Arquivo versionado:** [`workflows/gptibia_unified_workflow.json`](../workflows/gptibia_unified_workflow.json)
 * **Endpoint de Produção:** `POST https://n8n.incluc0de.com.br/webhook/gptibia-chat`
 * **CORS:** Habilitado (`OPTIONS` retorna `204`; respostas `200`/`400` incluem `Access-Control-Allow-Origin: *`)
 
@@ -84,7 +84,7 @@ Retornado quando `message` está ausente ou vazio:
 ## 2. Pipeline de Ingestão RAG (n8n → Supabase pgvector)
 
 * **Workflow no n8n:** `GPTibia - Supabase Knowledge Ingestion` (`ID: sHZ7T4hDz2x06VHt`)
-* **Arquivo versionado:** [`gptibia_ingestion_workflow.json`](../gptibia_ingestion_workflow.json)
+* **Arquivo versionado:** [`workflows/gptibia_ingestion_workflow.json`](../workflows/gptibia_ingestion_workflow.json)
 * **Endpoint:** `POST https://n8n.incluc0de.com.br/webhook/gptibia-knowledge-ingest-7d8f4a21`
 * **Script de envio em lotes:** [`scripts/ingest_supabase_knowledge.py`](../scripts/ingest_supabase_knowledge.py)
 * **Armazenamento Vetorial:** Supabase PostgreSQL (`public.documents`, `extensions.vector(1536)` com índice HNSW + GIN e função `public.match_documents`).

@@ -44,9 +44,9 @@ O **GPTibia** é um agente autônomo baseado em IA, orquestrado no **n8n**, que 
 * Criação do repositório público no GitHub: `Giovanni-LOS/gptibia`.
 
 #### 4. Entregas das 3 Atividades da Disciplina:
-* 🟢 **Atividade 1 (11/08):** Elaboração do documento [`comportamento_agente.md`](https://github.com/Giovanni-LOS/gptibia/blob/main/comportamento_agente.md) contendo persona, regras de domínio estrito de Tibia e o *System Message* do agente.
-* 🟢 **Atividade 2 (18/08):** Elaboração do documento [`testes_comunicacao.md`](https://github.com/Giovanni-LOS/gptibia/blob/main/testes_comunicacao.md) contendo matriz de comunicação esperada, 7 casos de teste (`CT01` a `CT07`), execução no n8n com diagnóstico de falhas do prompt inicial (v1) e validação do prompt ajustado (v2).
-* 🟢 **Atividade 3 (25/08):** Criação da base documental estruturada [`base_conhecimento_gptibia.json`](https://github.com/Giovanni-LOS/gptibia/blob/main/base_conhecimento_gptibia.json) contendo 20 fontes/manuais oficiais sobre o jogo com metadados e resumos para o RAG.
+* 🟢 **Atividade 1 (11/08):** Elaboração do documento [`docs/specs/comportamento_agente.md`](https://github.com/Giovanni-LOS/gptibia/blob/main/docs/specs/comportamento_agente.md) contendo persona, regras de domínio estrito de Tibia e o *System Message* do agente.
+* 🟢 **Atividade 2 (18/08):** Elaboração do documento [`docs/specs/testes_comunicacao.md`](https://github.com/Giovanni-LOS/gptibia/blob/main/docs/specs/testes_comunicacao.md) contendo matriz de comunicação esperada, 7 casos de teste (`CT01` a `CT07`), execução no n8n com diagnóstico de falhas do prompt inicial (v1) e validação do prompt ajustado (v2).
+* 🟢 **Atividade 3 (25/08):** Criação da base documental estruturada [`docs/archive/base_conhecimento_gptibia.json`](https://github.com/Giovanni-LOS/gptibia/blob/main/docs/archive/base_conhecimento_gptibia.json) contendo 20 fontes/manuais oficiais sobre o jogo com metadados e resumos para o RAG.
 
 ---
 
@@ -103,7 +103,7 @@ O **GPTibia** é um agente autônomo baseado em IA, orquestrado no **n8n**, que 
 * **Limite funcional das quests:** A tabela `quest` contém metadados, requisitos, perigos e recompensas, mas não contém walkthrough completo. Guias passo a passo continuarão dependendo do RAG com fontes reais.
 
 #### 5. Preparação do MCP SQLite
-* **Servidor selecionado:** `db-mcp 5.0.1`, fixado em `mcp/package.json` e também disponível pela imagem versionada `writenotenow/db-mcp:v5.0.1`.
+* **Servidor selecionado:** `db-mcp 5.0.1`, fixado em `infra/mcp/package.json` e também disponível pela imagem versionada `writenotenow/db-mcp:v5.0.1`.
 * **Runtime local:** Node atualizado para `26.8.1`; 145 pacotes instalados com auditoria npm indicando zero vulnerabilidades conhecidas.
 * **Configuração:** O launcher local usa o backend WASM, solicita o filtro `read_query,list_tables` e mantém o snapshot original inalterado. O Compose alternativo monta o banco como somente leitura, remove capabilities do contêiner e impede ganho de privilégios.
 * **Endpoints preparados:** Streamable HTTP em `/mcp`, compatibilidade SSE em `/sse` e health check em `/health`, todos limitados à interface local na porta 3000.
@@ -128,7 +128,7 @@ O **GPTibia** é um agente autônomo baseado em IA, orquestrado no **n8n**, que 
 * **Validação HTTP:** Health check aprovado; consulta do Demon aprovada localmente e por HTTPS; requisição sem token retornou `401`; `DELETE` retornou `400`; quatro testes unitários passaram.
 * **Validação do Code Tool:** O JavaScript extraído de `gptibia_telegram_workflow.local.json` foi executado com um mock de `this.helpers.httpRequest` e consultou o Demon pela URL pública com sucesso.
 * **Verificação de segredos:** Tokens e workflow configurado ficaram com permissão `0600`; nenhum token foi encontrado nos arquivos versionáveis. A auditoria npm permaneceu com zero vulnerabilidades conhecidas.
-* **Alternativa MCP preservada:** `mcp/tibiawiki_sse_server.mjs` usa o SDK MCP, `node:sqlite` read-only, Bearer token e heartbeat. O arquivo `gptibia_telegram_workflow_mcp_sse.json` usa o tipo oficial `mcpClientTool` e os parâmetros corretos `include`/`includeTools`.
+* **Alternativa MCP preservada:** `infra/mcp/tibiawiki_sse_server.mjs` usa o SDK MCP, `node:sqlite` read-only, Bearer token e heartbeat. O arquivo `workflows/legacy/gptibia_telegram_workflow_mcp_sse.json` usa o tipo oficial `mcpClientTool` e os parâmetros corretos `include`/`includeTools`.
 * **Resultado do SSE:** Handshake, listagem das duas tools, consulta e bloqueio de escrita passaram localmente. No Cloudflare Quick Tunnel, `/health` e `401` funcionaram, mas o stream autenticado não entregou bytes mesmo com heartbeat e flush; essa opção permanece apenas para redes ou proxies que suportem SSE persistente.
 
 #### 8. Correção de Consultas Incompletas de Itens
@@ -237,7 +237,7 @@ O **GPTibia** é um agente autônomo baseado em IA, orquestrado no **n8n**, que 
 #### 3. Unificação dos Canais no n8n (`1.98.1`)
 * **Workflow Único (`AbSeHbMVcVZNaaCg`):** Consolidado em `"GPTibia - Agente Unificado (Telegram + Webhook + Supabase RAG)"` (22 nós ativos), reunindo `Telegram Trigger` e `Webhook - Chat GPTibia` (`POST https://n8n.incluc0de.com.br/webhook/gptibia-chat`) em um único `AI Agent (GPTibia)` via nós de normalização + `Contexto Unificado` + `Validar Entrada` + `Rotear Canal`.
 * Isso eliminou a duplicação de `System Message`, memória (`tg-<chatId>` vs `sessionId`) e tools (Supabase RAG, TibiaData e Edge Function do Supabase), removendo os workflows obsoletos do painel do n8n e desativando o workflow de ingestão (`sHZ7T4hDz2x06VHt`) após a carga.
-* Templates versionados sincronizados em [`gptibia_unified_workflow.json`](gptibia_unified_workflow.json) e [`gptibia_ingestion_workflow.json`](gptibia_ingestion_workflow.json).
+* Templates versionados sincronizados em [`workflows/gptibia_unified_workflow.json`](workflows/gptibia_unified_workflow.json) e [`workflows/gptibia_ingestion_workflow.json`](workflows/gptibia_ingestion_workflow.json) (variantes históricas preservadas em [`workflows/legacy/`](workflows/legacy/)).
 
 #### 4. Aplicação Web Consumidora (`web/` em React + TypeScript + Tailwind + shadcn/ui) e Validação E2E
 * Criada e refinada a aplicação web em [`web/`](web/) utilizando **React 19 + TypeScript + Vite + Tailwind CSS v4 + componentes shadcn/ui (Radix UI) + `cmdk` (`Ctrl+K`) + `sonner` + `motion` + `lucide-react` + `react-markdown` + `remark-gfm`**. Seguindo as diretrizes do *unslop* ([Damir Sokolovsky `@heydamir`](https://github.com/heydamir/unslop), CC BY 4.0), o layout combina paleta Warm Obsidian/Bronze (`#0e0d0b`–`#141311` com acento âmbar `#d99b38`), tipografia `Space Grotesk` + `Plus Jakarta Sans` + `JetBrains Mono` (`tabular-nums`), emblema geométrico próprio (`web/public/favicon.svg` + `GPTibiaLogo.tsx`), arte editorial `web/public/codex-hero.webp` sobre grade pontilhada sutil, seletor de Vocação/Level alinhado na sidebar, UX writing orientada ao jogador (sem jargão técnico RAG/SQL na tela principal), placeholders rotativos, chips rápidos, Command Palette (`Ctrl+K`) e modal opcional `InspectorDialog` com contrato JSON HTTP e telemetria `/health` do Supabase (`vercel.json` + `.github/workflows/pages.yml`).

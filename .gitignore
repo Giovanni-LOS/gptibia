@@ -2,7 +2,7 @@ docs/n8n-docs/
 
 __pycache__/
 *.pyc
-mcp/node_modules/
+infra/mcp/node_modules/
 web/node_modules/
 web/dist/
 *.tsbuildinfo

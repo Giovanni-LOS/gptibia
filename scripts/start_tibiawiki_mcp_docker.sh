@@ -5,7 +5,7 @@ set -euo pipefail
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_ROOT="$(cd -- "$SCRIPT_DIR/.." && pwd)"
 DATABASE="$PROJECT_ROOT/data/tibiawiki.db"
-COMPOSE_FILE="$PROJECT_ROOT/compose.tibiawiki-mcp.yml"
+COMPOSE_FILE="$PROJECT_ROOT/infra/compose.tibiawiki-mcp.yml"
 
 if [[ ! -f "$DATABASE" ]]; then
   echo "Database not found: $DATABASE" >&2
