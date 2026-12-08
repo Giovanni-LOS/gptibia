@@ -1,101 +1,125 @@
-# GPTibia
+<div align="center">
+  <img src="web/public/favicon.svg" width="48" height="48" alt="GPTibia" />
+  <h1>GPTibia</h1>
+  <p>
+    <strong>Agente tático multimodal para Tibia com RAG vetorial, consultas SQL estruturadas e dados ao vivo em nuvem.</strong>
+  </p>
+  <p>
+    Disciplina de Desenvolvimento de Agentes de Inteligência Artificial (DAIA) · Instituto Federal de Brasília (IFB)
+  </p>
 
-**Assistente inteligente e companheiro tático para Tibia**, construído com n8n, OpenAI, Supabase (`pgvector` + PostgreSQL Edge Functions), TibiaData API v4, Telegram Bot e aplicação web em React + TypeScript + Tailwind CSS + shadcn/ui.
-
-> Projeto desenvolvido para a disciplina **Desenvolvimento de Agentes de Inteligência Artificial (DAIA)** — **IFB (Instituto Federal de Brasília)**.
-
-* [Guia Rápido de Avaliação (Professor)](#-guia-rápido-de-avaliação)
-* [Arquitetura do Sistema](#-arquitetura-do-sistema)
-* [Estrutura do Repositório](#-estrutura-do-repositório)
-* [Tecnologias Utilizadas](#️-tecnologias-utilizadas)
-* [Como Executar Localmente](#-como-executar-localmente)
-* [Como Publicar o Site no GitHub Pages](#-como-publicar-o-site-no-github-pages)
-* [Histórico de Evolução e Créditos](#-histórico-e-créditos)
-
----
-
-## 🎯 O que o agente resolve
-
-Um jogador de Tibia precisa cruzar rapidamente **três fontes distintas** antes ou durante uma hunt ou quest:
-1. **Guias e contexto tático** (estratégias, lore, perigos e mecânicas) — respondidos via **RAG (`Supabase pgvector`)** sobre **2.611 documentos únicos** (`2.626 chunks`).
-2. **Fatos exatos e numéricos** (HP, fraquezas elementais %, atributos de itens, drops, recompensas de quests) — consultados em **PostgreSQL (`tibiawiki-sql`)** por meio da **Edge Function [`tibiawiki-api`](supabase/functions/tibiawiki-api/index.ts)** com resolução por prefixo e tolerância a erros de digitação.
-3. **Dados em tempo real** (servidores online agora, tipo de PvP, personagens, nível, guilda e mortes recentes) — consultados ao vivo na **TibiaData API v4**.
-
-Todo o fluxo garante **fidelidade factual**: fatos numéricos, monstros, itens e status ao vivo vêm obrigatoriamente das ferramentas conectadas (nunca de memória estatística do LLM), enquanto perguntas fora do universo de Tibia são recusadas educadamente.
+  <p>
+    <a href="#mapa-de-avaliacao">Mapa de Avaliação</a> ·
+    <a href="#arquitetura">Arquitetura</a> ·
+    <a href="#estrutura-do-repositorio">Estrutura</a> ·
+    <a href="#execucao-local">Execução Local</a> ·
+    <a href="#publicacao-no-github-pages">GitHub Pages</a> ·
+    <a href="DEVLOG.md">DevLog</a>
+  </p>
+</div>
 
 ---
 
-## 🧑‍🏫 Guia Rápido de Avaliação
+## Visão Geral
 
-| Entrega / Componente | O que verificar | Onde acessar |
+O **GPTibia** responde dúvidas de jogadores sobre hunts, bestiário, equipamentos, quests e status de servidores combinando três camadas independentes orquestradas via **n8n**:
+
+* **Contexto e mecânicas (RAG):** busca semântica em `Supabase pgvector` (`public.documents`) com **2.611 documentos** (`2.626 chunks`, `text-embedding-3-small`).
+* **Fatos e atributos exatos (SQL):** consultas *read-only* no schema `tibiawiki` via Edge Function [`tibiawiki-api`](supabase/functions/tibiawiki-api/index.ts), evitando alucinações numéricas em HP, fraquezas elementais, armas e recompensas.
+* **Estado em tempo real:** integração ao vivo com a **TibiaData API v4** para população de mundos, tipo de PvP, personagens online e mortes recentes.
+
+Os dois canais consumidores — **Telegram Bot** e **Aplicação Web (`web/`)** — compartilham o mesmo agente, prompt e isolamento de memória por sessão.
+
+---
+
+<h2 id="mapa-de-avaliacao">Mapa de Avaliação (DAIA)</h2>
+
+Localização direta dos entregáveis da disciplina e dos serviços ativos para verificação:
+
+| Etapa / Artefato | Onde inspecionar | Descrição |
 | :--- | :--- | :--- |
-| **EA1 — Especificação e Casos de Teste** | Persona, regras anti-alucinação, System Message e matriz `CT01`–`CT11` | [`docs/specs/comportamento_agente.md`](docs/specs/comportamento_agente.md) · [`docs/specs/testes_comunicacao.md`](docs/specs/testes_comunicacao.md) |
-| **EA2 — Webhook HTTP & RAG** | Endpoint público `POST`, validação `HTTP 400`, memória por `sessionId` e base `pgvector` | [`docs/API_WEBHOOK.md`](docs/API_WEBHOOK.md) · [`workflows/gptibia_ingestion_workflow.json`](workflows/gptibia_ingestion_workflow.json) |
-| **EA3 — Sistema Completo (Web + Telegram + Cloud)** | Workflow unificado, Edge Function 24/7 no Supabase e interface Web consumidora | [`workflows/gptibia_unified_workflow.json`](workflows/gptibia_unified_workflow.json) · [`web/`](web/) · [`supabase/functions/tibiawiki-api/index.ts`](supabase/functions/tibiawiki-api/index.ts) |
-| **Health Check em Nuvem (Ao Vivo)** | Contagens reais de criaturas, itens, quests e chunks RAG no Supabase | [`.../functions/v1/tibiawiki-api/health`](https://laqjrfeigqoxpycuyhvn.supabase.co/functions/v1/tibiawiki-api/health) |
+| **EA1 · Especificação e Casos de Teste** | [`docs/specs/comportamento_agente.md`](docs/specs/comportamento_agente.md) · [`docs/specs/testes_comunicacao.md`](docs/specs/testes_comunicacao.md) | Persona, regras anti-alucinação, *System Message* e matriz `CT01`–`CT11`. |
+| **EA2 · RAG + Contrato Webhook HTTP** | [`docs/API_WEBHOOK.md`](docs/API_WEBHOOK.md) · [`workflows/gptibia_ingestion_workflow.json`](workflows/gptibia_ingestion_workflow.json) | Contrato `POST`, validação `HTTP 400`, memória `sessionId` e ingestão vetorial. |
+| **EA3 · Sistema Completo em Produção** | [`workflows/gptibia_unified_workflow.json`](workflows/gptibia_unified_workflow.json) · [`web/`](web/) · [`supabase/functions/tibiawiki-api`](supabase/functions/tibiawiki-api/index.ts) | Workflow unificado (Telegram + Web), frontend React/TS e API estruturada 24/7. |
+| **Webhook do Agente (Ativo)** | `POST https://n8n.incluc0de.com.br/webhook/gptibia-chat` | Endpoint público consumido pela aplicação web ([workflow n8n](https://n8n.incluc0de.com.br/workflow/AbSeHbMVcVZNaaCg)). |
+| **Telemetria da Base (Ao Vivo)** | [`tibiawiki-api/health`](https://laqjrfeigqoxpycuyhvn.supabase.co/functions/v1/tibiawiki-api/health) | Contagens verificadas de documentos RAG, criaturas, itens e quests no Supabase. |
 
-### Testando a API HTTP do Agente diretamente (`curl`)
+<details>
+<summary>Exemplo rápido de validação HTTP via terminal (<code>curl</code>)</summary>
 
 ```bash
 curl -X POST https://n8n.incluc0de.com.br/webhook/gptibia-chat \
   -H "Content-Type: application/json" \
   -d '{
     "message": "Qual o ataque, defesa e peso da Magic Sword?",
-    "sessionId": "avaliacao-professor-01"
+    "sessionId": "avaliacao-01"
   }'
 ```
 
-* Enviar `message` vazio retorna **`HTTP 400`** com `{"ok":false,"error":"Campo 'message' é obrigatório no JSON de entrada."}`.
-* Reutilizar o mesmo `sessionId` preserva o histórico conversacional entre turnos (`CT06`).
+* Requisições sem `message` retornam `HTTP 400` com `{"ok":false,"error":"Campo 'message' é obrigatório no JSON de entrada."}`.
+* O reaproveitamento de `sessionId` mantém contexto conversacional entre turnos (`CT06`).
+
+</details>
 
 ---
 
-## 🏛️ Arquitetura do Sistema
+<h2 id="arquitetura">Arquitetura</h2>
 
 ```text
-  [ Jogador na App Web (React/TS) ]          [ Jogador no Telegram Bot ]
-                  │                                       │
-                  ▼                                       ▼
-   POST /webhook/gptibia-chat                    [ Telegram Trigger ]
-                  │                                       │
-                  └──────► [ Normalização + Memória ] ◄───┘
-                                       │
-                                       ▼
-                           [ AI Agent (GPTibia / OpenAI) ]
-                             ├── 1. Tibia Knowledge RAG (Supabase pgvector · 2.611 docs)
-                             ├── 2. TibiaWiki Quest Overview (Edge Function REST)
-                             ├── 3. TibiaWiki Creature Profile (Edge Function REST)
-                             ├── 4. TibiaWiki Item Details (Edge Function REST)
-                             ├── 5. TibiaWiki SQL Query Fallback (Edge Function REST)
-                             ├── 6. TibiaData Character Lookup (API v4 ao vivo)
-                             └── 7. TibiaData World Status (API v4 ao vivo)
+  Aplicação Web (React / TS)               Telegram Bot API
+             │                                     │
+             ▼                                     ▼
+  Webhook POST /webhook/gptibia-chat        Telegram Trigger
+             │                                     │
+             └────────► Normalização + Memória ◄───┘
+                                  │
+                                  ▼
+                      AI Agent (GPTibia / OpenAI)
+                        ├── Supabase pgvector (2.611 docs RAG)
+                        ├── Edge Function tibiawiki-api (quest / creature / item / sql)
+                        └── TibiaData API v4 (mundos e personagens ao vivo)
 ```
 
-Mais detalhes sobre as tabelas, RPCs, segurança (`SHA-256`, SQLite/Postgres read-only) e rotas HTTP em [`docs/ARQUITETURA_DADOS.md`](docs/ARQUITETURA_DADOS.md) e [`docs/API_WEBHOOK.md`](docs/API_WEBHOOK.md).
+| Camada | Stack | Responsabilidade |
+| :--- | :--- | :--- |
+| **Orquestração** | `n8n` `1.98.1` (`@n8n/n8n-nodes-langchain`) + OpenAI | Roteamento multi-canal, memória por sessão e *tool calling*. |
+| **Dados em Nuvem** | Supabase (`PostgreSQL 17`, `pgvector`, Deno Edge Functions) | Armazenamento vetorial e consultas SQL estruturadas *read-only*. |
+| **Frontend Web** | React 19, TypeScript, Vite, Tailwind CSS v4, shadcn/ui, `cmdk`, `sonner`, `motion` | Interface orientada ao jogador, contexto de personagem e busca `Ctrl+K`. |
+| **Qualidade & Base** | `tibiawiki-sql` (`9.0.0`), Python `unittest`, GitHub Actions | Geração de corpus, validação de integridade e 18 testes automatizados. |
 
 ---
 
-## 📁 Estrutura do Repositório
+<h2 id="estrutura-do-repositorio">Estrutura do Repositório</h2>
+
+| Diretório / Arquivo | Conteúdo |
+| :--- | :--- |
+| [`workflows/`](workflows/) | Templates n8n versionados sem segredos (`unified`, `ingestion` e pasta [`legacy/`](workflows/legacy/)). |
+| [`web/`](web/) | Aplicação frontend em React + TypeScript + Tailwind CSS v4 + shadcn/ui. |
+| [`supabase/`](supabase/) | Código-fonte da Edge Function [`tibiawiki-api`](supabase/functions/tibiawiki-api/index.ts). |
+| [`docs/`](docs/) | Documentação técnica ([`API_WEBHOOK.md`](docs/API_WEBHOOK.md), [`ARQUITETURA_DADOS.md`](docs/ARQUITETURA_DADOS.md)), [`specs/`](docs/specs/) e [`archive/`](docs/archive/). |
+| [`scripts/`](scripts/) | Scripts Python/Bash para snapshot local, exportação RAG, ingestão e automação n8n. |
+| [`tests/`](tests/) | Suíte de testes unitários automatizados em Python (`unittest`). |
+| [`infra/`](infra/) | Docker Compose e servidor MCP legado preservados para execução local alternativa. |
+| [`.github/workflows/`](.github/workflows/) | Pipeline de build e publicação automática no GitHub Pages ([`pages.yml`](.github/workflows/pages.yml)). |
+| [`DEVLOG.md`](DEVLOG.md) | Registro cronológico completo de decisões técnicas, diagnósticos e marcos do projeto. |
+
+<details>
+<summary>Ver árvore expandida dos arquivos</summary>
 
 ```text
 gptibia/
-├── .github/
-│   └── workflows/
-│       └── pages.yml                       # Pipeline CI/CD de deploy automático no GitHub Pages
-├── docs/                                   # Documentação técnica, contratos, especificações e histórico
-│   ├── API_WEBHOOK.md                      # Contratos de entrada/saída, CORS e rotas do Webhook HTTP
-│   ├── ARQUITETURA_DADOS.md                # Arquitetura híbrida (RAG + SQL + TibiaData) e segurança
-│   ├── archive/
-│   │   └── base_conhecimento_gptibia.json  # Registro histórico inicial da atividade de 25/08
+├── .github/workflows/pages.yml
+├── docs/
+│   ├── API_WEBHOOK.md
+│   ├── ARQUITETURA_DADOS.md
+│   ├── archive/base_conhecimento_gptibia.json
 │   └── specs/
-│       ├── comportamento_agente.md         # Especificação do agente e regras de domínio (EA1)
-│       └── testes_comunicacao.md           # Matriz de validação CT01–CT11
-├── infra/                                  # Infraestrutura local alternativa (Docker / servidor MCP legado)
+│       ├── comportamento_agente.md
+│       └── testes_comunicacao.md
+├── infra/
 │   ├── compose.tibiawiki-mcp.yml
-│   └── mcp/
-│       ├── package.json
-│       └── tibiawiki_sse_server.mjs
-├── scripts/                                # Scripts Python e Shell (snapshot, ingestão RAG, API local)
+│   └── mcp/tibiawiki_sse_server.mjs
+├── scripts/
 │   ├── configure_n8n_http_workflow.py
 │   ├── create_tibiawiki_views.py
 │   ├── export_rag_knowledge.py
@@ -104,56 +128,37 @@ gptibia/
 │   ├── tibiawiki_http_api.py
 │   ├── update_tibiawiki_db.sh
 │   └── validate_tibiawiki_db.py
-├── supabase/                               # Backend serverless em nuvem (Deno Edge Function)
-│   └── functions/
-│       └── tibiawiki-api/
-│           └── index.ts
-├── tests/                                  # Suíte de testes unitários automatizados (unittest)
+├── supabase/functions/tibiawiki-api/index.ts
+├── tests/
 │   ├── test_export_rag_knowledge.py
 │   ├── test_ingest_and_workflows.py
 │   ├── test_tibiawiki_http_api.py
 │   └── test_tibiawiki_views.py
-├── web/                                    # Aplicação Web consumidora (React 19 + TS + Tailwind + shadcn/ui)
-│   ├── public/
-│   │   ├── codex-hero.webp
-│   │   └── favicon.svg
-│   ├── src/
-│   │   ├── components/                     # CommandPalette (Ctrl+K), Sidebar, CodexStage, ChatThread, UI
-│   │   ├── data/                           # Presets e categorias voltadas ao jogador
-│   │   ├── lib/
-│   │   ├── types/
-│   │   ├── App.tsx
-│   │   └── main.tsx
+├── web/
+│   ├── public/ (codex-hero.webp, favicon.svg)
+│   ├── src/ (App.tsx, components/, data/, types/, lib/)
 │   ├── index.html
 │   ├── package.json
 │   ├── tsconfig.json
 │   ├── vercel.json
 │   └── vite.config.ts
-├── workflows/                              # Fluxos exportados do n8n (versionados sem segredos)
-│   ├── gptibia_ingestion_workflow.json     # Carga RAG para o Supabase pgvector
-│   ├── gptibia_unified_workflow.json       # Fluxo principal ativo (Telegram + Webhook + AI Agent)
-│   └── legacy/                             # Variantes anteriores preservadas para rastreabilidade
+├── workflows/
+│   ├── gptibia_ingestion_workflow.json
+│   ├── gptibia_unified_workflow.json
+│   └── legacy/
 │       ├── gptibia_n8n_workflow.json
 │       └── gptibia_telegram_workflow_mcp_sse.json
-├── DEVLOG.md                               # Diário cronológico de decisões técnicas e evoluções
+├── DEVLOG.md
 └── README.md
 ```
 
----
-
-## 🛠️ Tecnologias Utilizadas
-
-* **Orquestração & Agente:** [n8n](https://n8n.io/) (`1.98.1`, `@n8n/n8n-nodes-langchain`) + OpenAI (`chat-latest` e `text-embedding-3-small`)
-* **Banco Vetorial & API Estruturada:** [Supabase](https://supabase.com/) (PostgreSQL 17, `pgvector`, `pg_trgm`, `fuzzystrmatch` e Edge Functions em Deno)
-* **Frontend Web (`web/`):** React 19, TypeScript, Vite, Tailwind CSS v4, componentes shadcn/ui (Radix UI), `cmdk` (`Ctrl+K`), `sonner`, `motion`, `lucide-react`, `react-markdown` e `remark-gfm`
-* **Dados em Tempo Real & Snapshot Base:** [TibiaData API v4](https://docs.tibiadata.com/) e [tibiawiki-sql](https://github.com/Galarzaa90/tibiawiki-sql) (`9.0.0`)
-* **Testes & CI/CD:** Python `unittest` (18 testes automatizados), TypeScript strict check e GitHub Actions
+</details>
 
 ---
 
-## 💻 Como Executar Localmente
+<h2 id="execucao-local">Execução Local</h2>
 
-### 1. Rodar a Aplicação Web (`web/`)
+### Aplicação Web (`web/`)
 
 ```bash
 npm --prefix web install
@@ -161,44 +166,41 @@ npm --prefix web run typecheck
 npm --prefix web run dev
 ```
 
-Abra `http://localhost:5173`. Para gerar a build de produção (`web/dist`), execute `npm --prefix web run build`.
-
-### 2. Executar os Testes Automatizados
+### Suíte de Testes (Python)
 
 ```bash
 python3 -m unittest discover -s tests -v
 ```
 
-### 3. Atualizar Snapshot TibiaWiki / Configurar Workflow (Opcional)
+<details>
+<summary>Scripts opcionais de snapshot local e configuração do template n8n</summary>
 
 ```bash
-# Gerar snapshot SQLite + corpus RAG local
+# Regenerar SQLite local e corpus JSON a partir do tibiawiki-sql
 ./scripts/update_tibiawiki_db.sh
 
-# Injetar URL e token local no template unificado (gera arquivo ignorado pelo Git)
+# Injetar endpoint e token local em workflows/gptibia_unified_workflow.local.json (ignorado pelo Git)
 ./scripts/configure_n8n_http_workflow.py \
   --api-url https://laqjrfeigqoxpycuyhvn.supabase.co/functions/v1/tibiawiki-api
 ```
 
----
-
-## 🚀 Como Publicar o Site no GitHub Pages
-
-O repositório já inclui o workflow [`.github/workflows/pages.yml`](.github/workflows/pages.yml) configurado com `base: "./"` em [`web/vite.config.ts`](web/vite.config.ts). Para ativar o site público:
-
-1. Acesse o repositório no GitHub: `https://github.com/Giovanni-LOS/gptibia`.
-2. Entre em **Settings** → **Pages** (no menu lateral esquerdo, seção *Code and automation*).
-3. Em **Build and deployment** → **Source**, selecione **`GitHub Actions`**.
-4. Vá na aba **Actions** do repositório, clique em **`Deploy GPTibia Web to GitHub Pages`** e clique em **Run workflow** (ou faça qualquer push na pasta `web/` na branch `main`).
-5. Ao concluir o job verde (~1 min), o link público será exibido na própria tela do workflow e em **Settings → Pages**:
-   `https://giovanni-los.github.io/gptibia/`
-
-> **Dica alternativa (Vercel):** caso prefira hospedar pela Vercel, importe o repositório e defina **Root Directory** como `web` — o arquivo [`web/vercel.json`](web/vercel.json) já contém os comandos de build.
+</details>
 
 ---
 
-## 📜 Histórico e Créditos
+<h2 id="publicacao-no-github-pages">Publicação no GitHub Pages</h2>
 
-* Consulte o registro completo de cada etapa de engenharia no [`DEVLOG.md`](DEVLOG.md).
-* Metodologia de design aplicada à interface web inspirada em [*unslop*](https://github.com/heydamir/unslop) por Damir Sokolovsky (`@heydamir`), sob licença CC BY 4.0.
-* Dados estruturados derivados do projeto open-source [`tibiawiki-sql`](https://github.com/Galarzaa90/tibiawiki-sql) e dados dinâmicos consumidos da [`TibiaData API v4`](https://tibiadata.com/).
+O deploy contínuo está definido em [`.github/workflows/pages.yml`](.github/workflows/pages.yml) (com `base: "./"` em [`vite.config.ts`](web/vite.config.ts)):
+
+1. No repositório do GitHub, acesse **Settings** → **Pages**.
+2. Em **Build and deployment → Source**, selecione **GitHub Actions**.
+3. Na aba **Actions**, execute o workflow **Deploy GPTibia Web to GitHub Pages** (ou realize push em `web/`).
+4. Após a conclusão, a aplicação ficará disponível em `https://giovanni-los.github.io/gptibia/`.
+
+---
+
+## Referências e Créditos
+
+* **Documentação detalhada:** [`DEVLOG.md`](DEVLOG.md), [`docs/API_WEBHOOK.md`](docs/API_WEBHOOK.md) e [`docs/ARQUITETURA_DADOS.md`](docs/ARQUITETURA_DADOS.md).
+* **Fontes de dados:** [`tibiawiki-sql`](https://github.com/Galarzaa90/tibiawiki-sql) e [`TibiaData API v4`](https://tibiadata.com/).
+* **Design system da interface web:** inspirado em [`unslop`](https://github.com/heydamir/unslop) por Damir Sokolovsky (`@heydamir`), licença CC BY 4.0.
