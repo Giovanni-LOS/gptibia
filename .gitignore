@@ -5,6 +5,7 @@ __pycache__/
 mcp/node_modules/
 web/node_modules/
 web/dist/
+*.tsbuildinfo
 
 # Generated TibiaWiki data
 data/*.db

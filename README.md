@@ -55,7 +55,7 @@ flowchart TD
 
 ### 🔌 3. Comunicação por Webhook HTTP e Aplicação Web Consumidora (EA2 / EA3)
 * **Workflow Unificado no n8n ([`gptibia_unified_workflow.json`](gptibia_unified_workflow.json)):** reúne os dois canais de entrada (`Telegram Trigger` + `Webhook POST /webhook/gptibia-chat`) em um único `AI Agent (GPTibia)` com `Chat Memory` isolada por sessão (`tg-<chatId>` no Telegram e `sessionId` no Webhook), validação de entrada (`HTTP 400`), roteamento automático de saída e CORS habilitado.
-* **Aplicação Web ([`web/`](web/)):** interface em **React + Vite** (`lucide-react`, `react-markdown`, `remark-gfm`) projetada seguindo os princípios do *unslop* (paleta Warm inspirada em pergaminho/carvalho escuro, tipografia *Newsreader + Inter + JetBrains Mono*, imagem editorial em `web/public/codex-hero.webp`), que consome o Webhook do n8n, renderiza tabelas/Markdown, traz atalhos dos casos `CT01`–`CT11` e exibe o contrato HTTP ao vivo.
+* **Aplicação Web ([`web/`](web/)):** interface em **React 19 + TypeScript + Tailwind CSS v4 + shadcn/ui** (`lucide-react`, `react-markdown`, `remark-gfm`) projetada segundo o método *unslop* ([Damir Sokolovsky `@heydamir`](https://github.com/heydamir/unslop), CC BY 4.0) com paleta Warm Obsidian/Bronze, tipografia *Space Grotesk + Plus Jakarta Sans + JetBrains Mono*, logotipo vetorial próprio (`favicon.svg`), arte editorial em `web/public/codex-hero.webp`, seletor de Vocação/Level do personagem, guias táticas de Tibia (Quests, Bestiário, Itens e Tempo Real) e modal inspetor do contrato HTTP + telemetria `/health` do Supabase.
 * Documentação completa das rotas e payloads em [`docs/API_WEBHOOK.md`](docs/API_WEBHOOK.md).
 
 ### 📡 4. Integração com a API em Tempo Real ([TibiaData API v4](https://tibiadata.com/))
@@ -81,7 +81,7 @@ flowchart TD
 * **Orquestração de Agentes:** [n8n](https://n8n.io/) `1.98.1` (`@n8n/n8n-nodes-langchain`)
 * **Modelos de Linguagem e Embeddings:** OpenAI (`chat-latest` + `text-embedding-3-small`)
 * **Vector Store & Base Estruturada em Nuvem:** Supabase (PostgreSQL 17, `pgvector` 1536d, `pg_trgm`, `fuzzystrmatch` e Edge Functions Deno)
-* **Canais Consumidores:** Telegram Bot API & Aplicação Web React + Vite (`web/`)
+* **Canais Consumidores:** Telegram Bot API & Aplicação Web React + TypeScript + Tailwind CSS + shadcn/ui (`web/`)
 * **API de Dados Dinâmicos:** [TibiaData API v4](https://docs.tibiadata.com/)
 * **Snapshot Local & Testes:** [tibiawiki-sql](https://github.com/Galarzaa90/tibiawiki-sql) 9.0.0 (SQLite) + `unittest`
 
@@ -98,8 +98,9 @@ python3 -m unittest discover -s tests -v
 ./scripts/configure_n8n_http_workflow.py \
   --api-url https://laqjrfeigqoxpycuyhvn.supabase.co/functions/v1/tibiawiki-api
 
-# 4. Rodar a aplicação web React + Vite localmente
+# 4. Rodar a aplicação web React + TypeScript + Tailwind localmente
 npm --prefix web install
+npm --prefix web run typecheck
 npm --prefix web run dev
 ```
 
